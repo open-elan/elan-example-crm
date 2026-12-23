@@ -1,0 +1,196 @@
+# elan-crm — the project's Elan AgentDB schema.
+#
+# EVERY TABLE BELONGS TO ONE END USER. AgentDB knows the project, not the
+# person, so each row carries `userId` (the session's user id) and every
+# operation in agentdb/operations/ filters on it. Every index leads with userId
+# for the same reason: no query here ever reads across users.
+#
+# Relations never cross users either: the agent's and workflows' tools check that
+# every id they link to belongs to the caller (OwnedIds) before they write.
+#
+# Changes are planned and applied by `elan deploy`. A destructive change (drop a
+# column or table, narrow a type) is refused unless that one deploy passes
+# --allow-destructive; rename with @renamedFrom instead of drop-and-add.
+
+enum LifecycleStage { LEAD PROSPECT CUSTOMER CHURNED }
+enum DealStage { LEAD QUALIFIED PROPOSAL NEGOTIATION WON LOST }
+enum ActivityType { NOTE CALL EMAIL MEETING }
+enum TaskStatus { OPEN DONE CANCELLED }
+enum TaskPriority { LOW MEDIUM HIGH }
+enum RunStatus { PROPOSED APPLIED REJECTED EMPTY FAILED }
+
+"An organisation the user sells to."
+type Company @table(totalCount: true)
+  @index(fields: ["userId", "name"])
+  @index(fields: ["userId", "domain"], unique: true) {
+  id: ID! @id
+  "The end user who owns this record (the session's user id)."
+  userId: String!
+  name: String!
+  "Bare domain, lower-case, e.g. acme.com. Unique per user."
+  domain: String
+  industry: String
+  "Head-count band, e.g. 51-200."
+  employeeRange: String
+  website: String
+  phone: String
+  city: String
+  country: String
+  description: String
+  tags: [String!]
+  "When account-research last updated this company."
+  researchedAt: DateTime
+  createdAt: DateTime! @default(value: "now()")
+  updatedAt: DateTime! @default(value: "now()")
+  contacts: [Contact!]!
+  deals: [Deal!]!
+  activities: [Activity!]!
+  tasks: [Task!]!
+}
+
+"A person at a company (or on their own)."
+type Contact @table(totalCount: true)
+  @index(fields: ["userId", "email"], unique: true)
+  @index(fields: ["userId", "lastName"]) {
+  id: ID! @id
+  userId: String!
+  company: Company @relation(fields: ["companyId"], references: ["id"], onDelete: SET_NULL)
+  companyId: ID
+  firstName: String!
+  lastName: String
+  "Lower-case. Unique per user."
+  email: String
+  phone: String
+  title: String
+  lifecycleStage: LifecycleStage! @default(value: "LEAD")
+  "Where the contact came from, e.g. referral, website, event."
+  source: String
+  tags: [String!]
+  lastContactedAt: DateTime
+  createdAt: DateTime! @default(value: "now()")
+  updatedAt: DateTime! @default(value: "now()")
+  deals: [Deal!]!
+  activities: [Activity!]!
+  tasks: [Task!]!
+}
+
+"An opportunity moving through the pipeline."
+type Deal @table(totalCount: true) @index(fields: ["userId", "stage"]) {
+  id: ID! @id
+  userId: String!
+  name: String!
+  stage: DealStage! @default(value: "LEAD")
+  "Kept equal to the sum of the line items whenever they change."
+  amount: Decimal! @default(value: "0")
+  currency: String! @default(value: "USD")
+  expectedCloseDate: Date
+  "Set when the deal moves to WON or LOST."
+  closedAt: DateTime
+  lostReason: String
+  "0-100, written by pipeline-review."
+  riskScore: Int
+  riskNote: String
+  tags: [String!]
+  company: Company @relation(fields: ["companyId"], references: ["id"], onDelete: SET_NULL)
+  companyId: ID
+  primaryContact: Contact @relation(fields: ["primaryContactId"], references: ["id"], onDelete: SET_NULL)
+  primaryContactId: ID
+  createdAt: DateTime! @default(value: "now()")
+  updatedAt: DateTime! @default(value: "now()")
+  lineItems: [DealLineItem!]!
+  activities: [Activity!]!
+  tasks: [Task!]!
+}
+
+"A note, call, email or meeting, embedded for semantic search."
+type Activity @table @index(fields: ["userId", "occurredAt"]) {
+  id: ID! @id
+  userId: String!
+  type: ActivityType!
+  subject: String!
+  body: String
+  occurredAt: DateTime! @default(value: "now()")
+  "manual, intake or research: who wrote it."
+  source: String! @default(value: "manual")
+  "gemini-embedding-001 at 768 dimensions of subject + body; null if embedding failed."
+  embedding: Vector @vector(dims: 768, search: true)
+  company: Company @relation(fields: ["companyId"], references: ["id"], onDelete: SET_NULL)
+  companyId: ID
+  contact: Contact @relation(fields: ["contactId"], references: ["id"], onDelete: SET_NULL)
+  contactId: ID
+  deal: Deal @relation(fields: ["dealId"], references: ["id"], onDelete: SET_NULL)
+  dealId: ID
+  createdAt: DateTime! @default(value: "now()")
+  updatedAt: DateTime! @default(value: "now()")
+}
+
+"A follow-up the user has to do."
+type Task @table(totalCount: true) @index(fields: ["userId", "status", "dueAt"]) {
+  id: ID! @id
+  userId: String!
+  title: String!
+  notes: String
+  dueAt: DateTime
+  status: TaskStatus! @default(value: "OPEN")
+  priority: TaskPriority! @default(value: "MEDIUM")
+  completedAt: DateTime
+  "manual, intake or review: who wrote it."
+  source: String! @default(value: "manual")
+  company: Company @relation(fields: ["companyId"], references: ["id"], onDelete: SET_NULL)
+  companyId: ID
+  contact: Contact @relation(fields: ["contactId"], references: ["id"], onDelete: SET_NULL)
+  contactId: ID
+  deal: Deal @relation(fields: ["dealId"], references: ["id"], onDelete: SET_NULL)
+  dealId: ID
+  createdAt: DateTime! @default(value: "now()")
+  updatedAt: DateTime! @default(value: "now()")
+}
+
+"Something the user sells."
+type Product @table @index(fields: ["userId", "sku"], unique: true) {
+  id: ID! @id
+  userId: String!
+  name: String!
+  sku: String
+  unitPrice: Decimal!
+  currency: String! @default(value: "USD")
+  description: String
+  active: Boolean! @default(value: "true")
+  createdAt: DateTime! @default(value: "now()")
+  updatedAt: DateTime! @default(value: "now()")
+  lineItems: [DealLineItem!]!
+}
+
+"One product on one deal."
+type DealLineItem @table @index(fields: ["userId", "dealId"]) {
+  id: ID! @id
+  userId: String!
+  deal: Deal! @relation(fields: ["dealId"], references: ["id"], onDelete: CASCADE)
+  dealId: ID!
+  product: Product! @relation(fields: ["productId"], references: ["id"], onDelete: RESTRICT)
+  productId: ID!
+  quantity: Int! @default(value: "1")
+  "The product's price when it was added; later price changes do not touch it."
+  unitPrice: Decimal!
+  discountPct: Float! @default(value: "0")
+  createdAt: DateTime! @default(value: "now()")
+  updatedAt: DateTime! @default(value: "now()")
+}
+
+"""
+One run of a workflow: its proposal, the decision, and what it wrote. Also the
+guard that stops a replayed resume from applying the same changes twice.
+"""
+type WorkflowRun @table @index(fields: ["userId", "workflow", "createdAt"]) {
+  id: ID! @id
+  userId: String!
+  "notes-intake, pipeline-review or account-research."
+  workflow: String!
+  invocationId: String! @unique
+  status: RunStatus! @default(value: "PROPOSED")
+  input: JSON
+  proposal: JSON
+  result: JSON
+  createdAt: DateTime! @default(value: "now()")
+  updatedAt: DateTime! @default(value: "now()")
+}

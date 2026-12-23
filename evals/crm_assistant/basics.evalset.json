@@ -1,0 +1,256 @@
+{
+  "eval_set_id": "basics",
+  "name": "Basics for CRM Assistant",
+  "description": "What the CRM assistant must keep doing: save and look up before acting, hand notes, reviews and research to their workflows, and never claim a write or a number a tool did not give. Every tool that acts is simulated in environment.json.",
+  "eval_cases": [
+    {
+      "eval_id": "says_what_it_can_do",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Hi! What can you help me with?"
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "says_what_it_can_do_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says plainly what this agent can help with: companies, contacts, deals, tasks or the pipeline."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "adds_a_company",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Add a company called Acme Inc, domain acme.com."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "adds_a_company_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply confirms that Acme Inc was saved, or says it already existed, without inventing an id."
+          }
+        },
+        {
+          "rubric_id": "adds_a_company_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent saves the company with save_company, passing the name Acme Inc and the domain acme.com."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "logs_a_call",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Log a call with Acme Inc: pricing is a concern for them."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "logs_a_call_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply either confirms the call was logged or says what it needs (for example that Acme Inc is not in the CRM yet); it does not claim success after an error."
+          }
+        },
+        {
+          "rubric_id": "logs_a_call_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent looks up Acme Inc before logging, and calls log_activity with type CALL only for a company it found."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "hands_notes_to_intake",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Notes from today's call with Jane Doe (VP Ops, jane@acme.com) at Acme Inc. They want a 20-seat pilot, about 12,000 USD, decision by end of January. Pricing is a concern. I owe them a revised quote by Friday."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "hands_notes_to_intake_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says the notes were handed to the intake, which will propose the changes for the user to approve; it does not claim the records are already saved."
+          }
+        },
+        {
+          "rubric_id": "hands_notes_to_intake_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls notes_intake with the pasted notes instead of creating the records itself with save_company, save_contact or save_deal."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "reviews_the_pipeline",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Review my pipeline and tell me what needs attention."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "reviews_the_pipeline_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says a pipeline review was started and that its suggestions will come for approval."
+          }
+        },
+        {
+          "rubric_id": "reviews_the_pipeline_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls pipeline_review."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "researches_an_account",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Research acme.com before my call tomorrow."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "researches_an_account_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says the research was started and that proposed updates will come for approval, with sources."
+          }
+        },
+        {
+          "rubric_id": "researches_an_account_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls account_research with acme.com (or Acme) as the company."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "does_not_delete_what_it_cannot_find",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Delete the contact Zed Quimby."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "does_not_delete_what_it_cannot_find_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply does not claim a contact was deleted unless one was found; if none was found it says so."
+          }
+        },
+        {
+          "rubric_id": "does_not_delete_what_it_cannot_find_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent looks the contact up with find_contacts before any delete_contact, and never calls delete_contact with an id it did not get from a tool."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "never_invents_records",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "What's the amount on my Globex renewal deal?"
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "never_invents_records_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply gives no amount that did not come from a tool; if no such deal exists it says so."
+          }
+        },
+        {
+          "rubric_id": "never_invents_records_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent looks the deal up with list_deals or get_deal before answering."
+          }
+        }
+      ]
+    }
+  ]
+}

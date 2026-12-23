@@ -1,0 +1,26 @@
+# What the agents' image installs beside the platform runtime.
+#
+# elan-sdk 0.2.8 is the first release with `agentdb`, which the generated
+# AgentDB client (agentdb/sdk/python) is built on. Never list agentkit-*
+# packages here: the platform runtime brings its own.
+[project]
+name = "elan-crm"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "elan-sdk>=0.2.8",
+]
+
+# Local only (not installed into the image): `uv pip install --group dev` or see README.
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "graphql-core>=3.2",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = [".", "agentdb/sdk/python"]

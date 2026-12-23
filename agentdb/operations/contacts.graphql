@@ -1,0 +1,94 @@
+# Contacts. Every operation and nested connection is scoped to $userId.
+
+fragment ContactFields on Contact {
+  id companyId firstName lastName email phone title lifecycleStage source tags
+  lastContactedAt createdAt updatedAt
+}
+
+"The user's contacts whose first name, last name or email matches a pattern (ilike)."
+query ListContacts($userId: String!, $search: String! = "%", $first: Int = 25) {
+  contactCollection(
+    filter: {
+      userId: { eq: $userId }
+      or: [{ firstName: { ilike: $search } }, { lastName: { ilike: $search } }, { email: { ilike: $search } }]
+    }
+    first: $first
+    orderBy: [{ updatedAt: DescNullsLast }]
+  ) {
+    edges { node { ...ContactFields company { id name } } }
+    totalCount
+  }
+}
+
+"The user's contacts in one lifecycle stage."
+query ContactsInStage($userId: String!, $stage: LifecycleStage!, $first: Int = 25) {
+  contactCollection(
+    filter: { userId: { eq: $userId }, lifecycleStage: { eq: $stage } }
+    first: $first
+    orderBy: [{ updatedAt: DescNullsLast }]
+  ) {
+    edges { node { ...ContactFields company { id name } } }
+    totalCount
+  }
+}
+
+"The user's contacts carrying every one of these tags."
+query ContactsWithTags($userId: String!, $tags: [String!]!, $first: Int = 25) {
+  contactCollection(
+    filter: { userId: { eq: $userId }, tags: { contains: $tags } }
+    first: $first
+    orderBy: [{ lastName: AscNullsLast }]
+  ) {
+    edges { node { ...ContactFields company { id name } } }
+    totalCount
+  }
+}
+
+"One of the user's contacts by exact (lower-case) email."
+query FindContactByEmail($userId: String!, $email: String!) {
+  contactCollection(filter: { userId: { eq: $userId }, email: { eq: $email } }, first: 1) {
+    edges { node { ...ContactFields } }
+  }
+}
+
+"One contact with their company, deals, open tasks and latest activities."
+query GetContact($userId: String!, $id: UUID!) {
+  contactCollection(filter: { userId: { eq: $userId }, id: { eq: $id } }, first: 1) {
+    edges { node {
+      ...ContactFields
+      company { id name domain }
+      deals(filter: { userId: { eq: $userId } }, first: 20, orderBy: [{ updatedAt: DescNullsLast }]) {
+        edges { node { id name stage amount currency expectedCloseDate } }
+      }
+      tasks(filter: { userId: { eq: $userId }, status: { eq: OPEN } }, first: 20, orderBy: [{ dueAt: AscNullsLast }]) {
+        edges { node { id title dueAt priority status } }
+      }
+      activities(filter: { userId: { eq: $userId } }, first: 10, orderBy: [{ occurredAt: DescNullsLast }]) {
+        edges { node { id type subject body occurredAt source } }
+      }
+    } }
+  }
+}
+
+"Add contacts. Every object must carry the session's userId."
+mutation AddContacts($objects: [ContactInsertInput!]!) {
+  insertIntoContactCollection(objects: $objects) {
+    records { ...ContactFields }
+  }
+}
+
+"Change one of the user's contacts."
+mutation UpdateContact($userId: String!, $id: UUID!, $set: ContactUpdateInput!) {
+  updateContactCollection(set: $set, filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { ...ContactFields }
+  }
+}
+
+"Delete one of the user's contacts. Their deals, activities and tasks stay, unlinked."
+mutation DeleteContact($userId: String!, $id: UUID!) {
+  deleteFromContactCollection(filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { id firstName lastName }
+  }
+}

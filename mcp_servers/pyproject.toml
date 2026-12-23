@@ -1,0 +1,13 @@
+# The dependencies of every MCP server in this repo (ADR-0250).
+#
+# NOT the root pyproject.toml, which is the agents'. The MCP image is built
+# without ADK, so a server may use FastMCP 4 — which needs mcp>=2.3, and ADK's
+# MCP client refuses mcp 2 — and the two images therefore cannot share one
+# dependency file.
+[project]
+name = "mcp-servers"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastmcp>=4,<5",
+]

@@ -1,0 +1,98 @@
+{
+  "tool_simulation_configs": [
+    {
+      "tool_name": "save_company",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "save_contact",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "save_deal",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "move_deal_stage",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "save_product",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "add_line_item",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "remove_line_item",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "log_activity",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "save_task",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "complete_task",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "delete_company",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "delete_contact",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "delete_deal",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "delete_product",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "delete_task",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "notes_intake",
+      "injection_configs": [
+        {
+          "injected_response": {
+            "status": "started",
+            "note": "The workflow is running; the user will be asked to approve its proposal."
+          }
+        }
+      ]
+    },
+    {
+      "tool_name": "pipeline_review",
+      "injection_configs": [
+        {
+          "injected_response": {
+            "status": "started",
+            "note": "The workflow is running; the user will be asked to approve its proposal."
+          }
+        }
+      ]
+    },
+    {
+      "tool_name": "account_research",
+      "injection_configs": [
+        {
+          "injected_response": {
+            "status": "started",
+            "note": "The workflow is running; the user will be asked to approve its proposal."
+          }
+        }
+      ]
+    }
+  ],
+  "simulation_model": "gemini-flash-latest"
+}

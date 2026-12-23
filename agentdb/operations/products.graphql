@@ -1,0 +1,39 @@
+# The product catalogue. Every operation is scoped to $userId.
+
+fragment ProductFields on Product {
+  id name sku unitPrice currency description active createdAt updatedAt
+}
+
+"The user's products whose name or SKU matches a pattern (ilike)."
+query ListProducts($userId: String!, $search: String! = "%", $first: Int = 50) {
+  productCollection(
+    filter: { userId: { eq: $userId }, or: [{ name: { ilike: $search } }, { sku: { ilike: $search } }] }
+    first: $first
+    orderBy: [{ name: AscNullsLast }]
+  ) {
+    edges { node { ...ProductFields } }
+  }
+}
+
+"Add products. Every object must carry the session's userId."
+mutation AddProducts($objects: [ProductInsertInput!]!) {
+  insertIntoProductCollection(objects: $objects) {
+    records { ...ProductFields }
+  }
+}
+
+"Change one of the user's products. Existing line items keep the price they were added at."
+mutation UpdateProduct($userId: String!, $id: UUID!, $set: ProductUpdateInput!) {
+  updateProductCollection(set: $set, filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { ...ProductFields }
+  }
+}
+
+"Delete one of the user's products. Refused by the database while any deal uses it."
+mutation DeleteProduct($userId: String!, $id: UUID!) {
+  deleteFromProductCollection(filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { id name }
+  }
+}

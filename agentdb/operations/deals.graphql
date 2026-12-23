@@ -1,0 +1,140 @@
+# Deals and their line items. Every operation and nested connection is scoped
+# to $userId. Deal.amount is kept equal to the line items' total by the tools
+# that change line items (AgentDB has no triggers).
+
+fragment DealFields on Deal {
+  id name stage amount currency expectedCloseDate closedAt lostReason riskScore
+  riskNote tags companyId primaryContactId createdAt updatedAt
+}
+
+"The user's deals in any of these stages, most recently updated first."
+query ListDeals($userId: String!, $stages: [DealStage!]!, $first: Int = 50) {
+  dealCollection(
+    filter: { userId: { eq: $userId }, stage: { in: $stages } }
+    first: $first
+    orderBy: [{ updatedAt: DescNullsLast }]
+  ) {
+    edges { node {
+      ...DealFields
+      company { id name }
+      primaryContact { id firstName lastName }
+    } }
+    totalCount
+  }
+}
+
+"The user's deals whose name matches a pattern (ilike)."
+query FindDeals($userId: String!, $search: String!, $first: Int = 25) {
+  dealCollection(
+    filter: { userId: { eq: $userId }, name: { ilike: $search } }
+    first: $first
+    orderBy: [{ updatedAt: DescNullsLast }]
+  ) {
+    edges { node { ...DealFields company { id name } } }
+    totalCount
+  }
+}
+
+"The user's deals carrying every one of these tags."
+query DealsWithTags($userId: String!, $tags: [String!]!, $first: Int = 25) {
+  dealCollection(
+    filter: { userId: { eq: $userId }, tags: { contains: $tags } }
+    first: $first
+    orderBy: [{ updatedAt: DescNullsLast }]
+  ) {
+    edges { node { ...DealFields company { id name } } }
+    totalCount
+  }
+}
+
+"One deal with its company, primary contact, line items, open tasks and latest activities."
+query GetDeal($userId: String!, $id: UUID!) {
+  dealCollection(filter: { userId: { eq: $userId }, id: { eq: $id } }, first: 1) {
+    edges { node {
+      ...DealFields
+      company { id name domain }
+      primaryContact { id firstName lastName email title }
+      lineItems(filter: { userId: { eq: $userId } }, first: 100, orderBy: [{ createdAt: AscNullsLast }]) {
+        edges { node { id quantity unitPrice discountPct product { id name sku currency } } }
+      }
+      tasks(filter: { userId: { eq: $userId }, status: { eq: OPEN } }, first: 20, orderBy: [{ dueAt: AscNullsLast }]) {
+        edges { node { id title dueAt priority status } }
+      }
+      activities(filter: { userId: { eq: $userId } }, first: 10, orderBy: [{ occurredAt: DescNullsLast }]) {
+        edges { node { id type subject body occurredAt source } }
+      }
+    } }
+  }
+}
+
+"Open deals for pipeline-review: each with its latest activity and its open task count."
+query OpenDealsForReview($userId: String!, $stages: [DealStage!]!, $first: Int = 200) {
+  dealCollection(
+    filter: { userId: { eq: $userId }, stage: { in: $stages } }
+    first: $first
+    orderBy: [{ updatedAt: AscNullsLast }]
+  ) {
+    edges { node {
+      ...DealFields
+      company { id name }
+      activities(filter: { userId: { eq: $userId } }, first: 1, orderBy: [{ occurredAt: DescNullsLast }]) {
+        edges { node { occurredAt subject } }
+      }
+      tasks(filter: { userId: { eq: $userId }, status: { eq: OPEN } }, first: 1) {
+        totalCount
+      }
+    } }
+  }
+}
+
+"Add deals. Every object must carry the session's userId."
+mutation AddDeals($objects: [DealInsertInput!]!) {
+  insertIntoDealCollection(objects: $objects) {
+    records { ...DealFields }
+  }
+}
+
+"Change one of the user's deals."
+mutation UpdateDeal($userId: String!, $id: UUID!, $set: DealUpdateInput!) {
+  updateDealCollection(set: $set, filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { ...DealFields }
+  }
+}
+
+"Delete one of the user's deals and its line items."
+mutation DeleteDeal($userId: String!, $id: UUID!) {
+  deleteFromDealCollection(filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { id name }
+  }
+}
+
+"One deal's line items, to recompute its amount."
+query DealLineItems($userId: String!, $dealId: UUID!) {
+  dealLineItemCollection(filter: { userId: { eq: $userId }, dealId: { eq: $dealId } }, first: 500) {
+    edges { node { id quantity unitPrice discountPct productId } }
+  }
+}
+
+"One of the user's line items."
+query GetLineItem($userId: String!, $id: UUID!) {
+  dealLineItemCollection(filter: { userId: { eq: $userId }, id: { eq: $id } }, first: 1) {
+    edges { node { id dealId productId quantity unitPrice discountPct } }
+  }
+}
+
+"Add line items. Every object must carry the session's userId."
+mutation AddLineItems($objects: [DealLineItemInsertInput!]!) {
+  insertIntoDealLineItemCollection(objects: $objects) {
+    records { id dealId productId quantity unitPrice discountPct }
+  }
+}
+
+"Remove one of the user's line items."
+mutation DeleteLineItem($userId: String!, $id: UUID!) {
+  deleteFromDealLineItemCollection(filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { id dealId }
+  }
+}

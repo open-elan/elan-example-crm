@@ -1,0 +1,63 @@
+# Cross-table reads used by the tools and workflows, and the workflow-run log.
+# Every operation is scoped to $userId.
+
+"""
+Which of these ids belong to the user. Called before any write that links
+records, so a hallucinated or foreign id is refused instead of linked.
+"""
+query OwnedIds($userId: String!, $companyIds: [UUID!]!, $contactIds: [UUID!]!, $dealIds: [UUID!]!, $productIds: [UUID!]!) {
+  companyCollection(filter: { userId: { eq: $userId }, id: { in: $companyIds } }, first: 100) {
+    edges { node { id } }
+  }
+  contactCollection(filter: { userId: { eq: $userId }, id: { in: $contactIds } }, first: 100) {
+    edges { node { id } }
+  }
+  dealCollection(filter: { userId: { eq: $userId }, id: { in: $dealIds } }, first: 100) {
+    edges { node { id currency } }
+  }
+  productCollection(filter: { userId: { eq: $userId }, id: { in: $productIds } }, first: 100) {
+    edges { node { id unitPrice currency } }
+  }
+}
+
+"The user's whole address book in compact form, for notes-intake to match names to records."
+query MatchContext($userId: String!, $stages: [DealStage!]!) {
+  companyCollection(filter: { userId: { eq: $userId } }, first: 500, orderBy: [{ name: AscNullsLast }]) {
+    edges { node { id name domain } }
+  }
+  contactCollection(filter: { userId: { eq: $userId } }, first: 500, orderBy: [{ lastName: AscNullsLast }]) {
+    edges { node { id firstName lastName email title phone companyId } }
+  }
+  dealCollection(filter: { userId: { eq: $userId }, stage: { in: $stages } }, first: 500, orderBy: [{ updatedAt: DescNullsLast }]) {
+    edges { node { id name stage companyId } }
+  }
+}
+
+"Record a workflow run. Every object must carry the session's userId."
+mutation StartRun($objects: [WorkflowRunInsertInput!]!) {
+  insertIntoWorkflowRunCollection(objects: $objects) {
+    records { id workflow invocationId status }
+  }
+}
+
+"One of the user's workflow runs by its invocation id."
+query RunByInvocation($userId: String!, $invocationId: String!) {
+  workflowRunCollection(filter: { userId: { eq: $userId }, invocationId: { eq: $invocationId } }, first: 1) {
+    edges { node { id workflow invocationId status input proposal result createdAt updatedAt } }
+  }
+}
+
+"Change one of the user's workflow runs (its status, proposal or result)."
+mutation UpdateRun($userId: String!, $invocationId: String!, $set: WorkflowRunUpdateInput!) {
+  updateWorkflowRunCollection(set: $set, filter: { userId: { eq: $userId }, invocationId: { eq: $invocationId } }, atMost: 1) {
+    affectedCount
+    records { id status }
+  }
+}
+
+"The user's latest workflow runs."
+query RecentRuns($userId: String!, $first: Int = 10) {
+  workflowRunCollection(filter: { userId: { eq: $userId } }, first: $first, orderBy: [{ createdAt: DescNullsLast }]) {
+    edges { node { id workflow invocationId status proposal result createdAt } }
+  }
+}

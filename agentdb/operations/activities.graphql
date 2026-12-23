@@ -1,0 +1,48 @@
+# Activities (notes, calls, emails, meetings). Every operation is scoped to $userId.
+
+fragment ActivityFields on Activity {
+  id type subject body occurredAt source companyId contactId dealId createdAt
+}
+
+"The user's latest activities."
+query ListActivities($userId: String!, $first: Int = 20) {
+  activityCollection(filter: { userId: { eq: $userId } }, first: $first, orderBy: [{ occurredAt: DescNullsLast }]) {
+    edges { node {
+      ...ActivityFields
+      company { id name }
+      contact { id firstName lastName }
+      deal { id name }
+    } }
+  }
+}
+
+"""
+The user's activities nearest in meaning to an embedding. The search function
+ranks ALL rows and the userId filter applies after it, so matchCount is set
+high enough that the user's own nearest rows survive the filter.
+"""
+query SearchActivities($userId: String!, $embedding: Opaque!, $k: Int = 5, $matchCount: Int = 200) {
+  searchActivityByEmbedding(query: $embedding, matchCount: $matchCount, filter: { userId: { eq: $userId } }, first: $k) {
+    edges { node {
+      ...ActivityFields
+      company { id name }
+      contact { id firstName lastName }
+      deal { id name }
+    } }
+  }
+}
+
+"Add activities. Every object must carry the session's userId."
+mutation AddActivities($objects: [ActivityInsertInput!]!) {
+  insertIntoActivityCollection(objects: $objects) {
+    records { ...ActivityFields }
+  }
+}
+
+"Delete one of the user's activities."
+mutation DeleteActivity($userId: String!, $id: UUID!) {
+  deleteFromActivityCollection(filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { id subject }
+  }
+}

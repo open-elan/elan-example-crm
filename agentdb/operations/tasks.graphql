@@ -1,0 +1,62 @@
+# Tasks and follow-ups. Every operation is scoped to $userId.
+
+fragment TaskFields on Task {
+  id title notes dueAt status priority completedAt source companyId contactId dealId createdAt updatedAt
+}
+
+"The user's tasks in any of these statuses, soonest due first."
+query ListTasks($userId: String!, $statuses: [TaskStatus!]!, $first: Int = 50) {
+  taskCollection(
+    filter: { userId: { eq: $userId }, status: { in: $statuses } }
+    first: $first
+    orderBy: [{ dueAt: AscNullsLast }]
+  ) {
+    edges { node {
+      ...TaskFields
+      company { id name }
+      contact { id firstName lastName }
+      deal { id name }
+    } }
+    totalCount
+  }
+}
+
+"The user's tasks in any of these statuses that are due before a time."
+query TasksDueBefore($userId: String!, $statuses: [TaskStatus!]!, $before: Datetime!, $first: Int = 50) {
+  taskCollection(
+    filter: { userId: { eq: $userId }, status: { in: $statuses }, dueAt: { lt: $before } }
+    first: $first
+    orderBy: [{ dueAt: AscNullsLast }]
+  ) {
+    edges { node {
+      ...TaskFields
+      company { id name }
+      contact { id firstName lastName }
+      deal { id name }
+    } }
+    totalCount
+  }
+}
+
+"Add tasks. Every object must carry the session's userId."
+mutation AddTasks($objects: [TaskInsertInput!]!) {
+  insertIntoTaskCollection(objects: $objects) {
+    records { ...TaskFields }
+  }
+}
+
+"Change one of the user's tasks."
+mutation UpdateTask($userId: String!, $id: UUID!, $set: TaskUpdateInput!) {
+  updateTaskCollection(set: $set, filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { ...TaskFields }
+  }
+}
+
+"Delete one of the user's tasks."
+mutation DeleteTask($userId: String!, $id: UUID!) {
+  deleteFromTaskCollection(filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { id title }
+  }
+}

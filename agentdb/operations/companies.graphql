@@ -1,0 +1,83 @@
+# Companies. EVERY operation is scoped to $userId (the session's user), and so is
+# every nested connection: tests/test_operations.py fails any operation that is
+# not.
+
+fragment CompanyFields on Company {
+  id name domain industry employeeRange website phone city country description
+  tags researchedAt createdAt updatedAt
+}
+
+"The user's companies whose name or domain matches a pattern (ilike), most recently updated first."
+query ListCompanies($userId: String!, $search: String! = "%", $first: Int = 25) {
+  companyCollection(
+    filter: { userId: { eq: $userId }, or: [{ name: { ilike: $search } }, { domain: { ilike: $search } }] }
+    first: $first
+    orderBy: [{ updatedAt: DescNullsLast }]
+  ) {
+    edges { node { ...CompanyFields } }
+    totalCount
+  }
+}
+
+"The user's companies carrying every one of these tags."
+query CompaniesWithTags($userId: String!, $tags: [String!]!, $first: Int = 25) {
+  companyCollection(
+    filter: { userId: { eq: $userId }, tags: { contains: $tags } }
+    first: $first
+    orderBy: [{ name: AscNullsLast }]
+  ) {
+    edges { node { ...CompanyFields } }
+    totalCount
+  }
+}
+
+"One of the user's companies by exact domain."
+query FindCompanyByDomain($userId: String!, $domain: String!) {
+  companyCollection(filter: { userId: { eq: $userId }, domain: { eq: $domain } }, first: 1) {
+    edges { node { ...CompanyFields } }
+  }
+}
+
+"One company with its contacts, deals, open tasks and latest activities."
+query GetCompany($userId: String!, $id: UUID!) {
+  companyCollection(filter: { userId: { eq: $userId }, id: { eq: $id } }, first: 1) {
+    edges { node {
+      ...CompanyFields
+      contacts(filter: { userId: { eq: $userId } }, first: 50, orderBy: [{ lastName: AscNullsLast }]) {
+        edges { node { id firstName lastName email title lifecycleStage lastContactedAt } }
+      }
+      deals(filter: { userId: { eq: $userId } }, first: 50, orderBy: [{ updatedAt: DescNullsLast }]) {
+        edges { node { id name stage amount currency expectedCloseDate riskScore } }
+      }
+      tasks(filter: { userId: { eq: $userId }, status: { eq: OPEN } }, first: 20, orderBy: [{ dueAt: AscNullsLast }]) {
+        edges { node { id title dueAt priority status } }
+      }
+      activities(filter: { userId: { eq: $userId } }, first: 10, orderBy: [{ occurredAt: DescNullsLast }]) {
+        edges { node { id type subject body occurredAt source } }
+      }
+    } }
+  }
+}
+
+"Add companies. Every object must carry the session's userId."
+mutation AddCompanies($objects: [CompanyInsertInput!]!) {
+  insertIntoCompanyCollection(objects: $objects) {
+    records { ...CompanyFields }
+  }
+}
+
+"Change one of the user's companies."
+mutation UpdateCompany($userId: String!, $id: UUID!, $set: CompanyUpdateInput!) {
+  updateCompanyCollection(set: $set, filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { ...CompanyFields }
+  }
+}
+
+"Delete one of the user's companies. Its contacts, deals, activities and tasks stay, unlinked."
+mutation DeleteCompany($userId: String!, $id: UUID!) {
+  deleteFromCompanyCollection(filter: { userId: { eq: $userId }, id: { eq: $id } }, atMost: 1) {
+    affectedCount
+    records { id name }
+  }
+}
