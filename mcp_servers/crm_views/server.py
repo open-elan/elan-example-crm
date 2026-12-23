@@ -1,17 +1,24 @@
 """CRM Views — crm-views: the CRM's MCP App views, drawn inside the Playground chat.
 
-Five views, one self-contained document (inline CSS and JS, nothing external,
+Ten views, one self-contained document (inline CSS and JS, nothing external,
 so the host's deny-by-default CSP never blanks it):
 
+    show_overview   the home screen: pipeline by stage, risky deals, tasks due, activity
     show_pipeline   the board: one column per stage, deal cards, stage totals
     show_company    a company card: fields, tags, contacts, deals, tasks, timeline
     show_contact    a contact card: fields, company, deals, tasks, timeline
     show_deal       a deal card: stage, line items and total, contact, tasks, timeline
     show_tasks      the task list: overdue, due soon, later, (done)
+    show_activity   the timeline across every record, or semantic-search matches
+    show_products   the product catalogue
+    show_review     a pipeline-review digest: deals riskiest first, flags, next steps
+    show_research   an account-research brief: proposed changes, talking points, sources
 
 THE RECORDS ARE NOT TYPED BY THE MODEL. crm-assistant's before-tool callback
 reads them from the project's AgentDB, as the session's user, and writes them
-into the call's arguments (`deals`, `company`, `contact`, `deal`, `tasks`). This
+into the call's arguments (`deals`, `company`, `contact`, `deal`, `tasks`,
+`activities`, `products`, `run`, `overview`). The review and research views read
+the workflow's own record of its run (WorkflowRun), not the model's summary. This
 server does no I/O itself; those arguments default to empty so the model leaves
 them out.
 
@@ -32,25 +39,35 @@ from fastmcp import FastMCP
 MANIFEST = {
     "slug": "crm-views",
     # Bump on every change: the deploy refuses a changed server whose version did not move.
-    "version": "0.1.0",
+    "version": "0.2.0",
     "display_name": "CRM Views",
-    "description": "MCP App views for the CRM: the pipeline board, company, contact and deal "
-                   "cards, and the task list.",
+    "description": "MCP App views for the CRM: an overview, the pipeline board, company, contact "
+                   "and deal cards, tasks, the activity timeline, products, and the pipeline-review "
+                   "and account-research results.",
     "auth": "platform",
 }
 
 VIEW_MIME = "text/html;profile=mcp-app"
 # VERSIONED: an agent fetches a view once and keeps it until its pod restarts,
 # so changed markup needs a new URI (and a new MANIFEST version).
-VIEW_PIPELINE = "ui://crm-views/pipeline-v1"
-VIEW_COMPANY = "ui://crm-views/company-v1"
-VIEW_CONTACT = "ui://crm-views/contact-v1"
-VIEW_DEAL = "ui://crm-views/deal-v1"
-VIEW_TASKS = "ui://crm-views/tasks-v1"
+VIEW_PIPELINE = "ui://crm-views/pipeline-v2"
+VIEW_COMPANY = "ui://crm-views/company-v2"
+VIEW_CONTACT = "ui://crm-views/contact-v2"
+VIEW_DEAL = "ui://crm-views/deal-v2"
+VIEW_TASKS = "ui://crm-views/tasks-v2"
+VIEW_REVIEW = "ui://crm-views/review-v2"
+VIEW_RESEARCH = "ui://crm-views/research-v2"
+VIEW_PRODUCTS = "ui://crm-views/products-v2"
+VIEW_ACTIVITY = "ui://crm-views/activity-v2"
+VIEW_OVERVIEW = "ui://crm-views/overview-v2"
 MODES = {VIEW_PIPELINE: "pipeline", VIEW_COMPANY: "company", VIEW_CONTACT: "contact",
-         VIEW_DEAL: "deal", VIEW_TASKS: "tasks"}
+         VIEW_DEAL: "deal", VIEW_TASKS: "tasks", VIEW_REVIEW: "review",
+         VIEW_RESEARCH: "research", VIEW_PRODUCTS: "products", VIEW_ACTIVITY: "activity",
+         VIEW_OVERVIEW: "overview"}
 MAX_DEALS = 300
 MAX_TASKS = 100
+MAX_PRODUCTS = 100
+MAX_ACTIVITIES = 50
 
 
 def show_pipeline(include_closed: bool = False,
@@ -91,6 +108,42 @@ def show_tasks(due: str = "", include_done: bool = False,
             "includeDone": include_done}
 
 
+def show_overview(overview: dict[str, Any] = {}) -> dict:  # noqa: B006
+    """Show the user's CRM at a glance: open pipeline by stage, the riskiest deals,
+    tasks overdue and due this week, recent activity and the last pipeline review.
+    Use it for "how am I doing", "overview" or "home". It is filled in automatically."""
+    return {"view": "overview", "overview": dict(overview)}
+
+
+def show_activity(query: str = "", limit: int = 20,
+                  activities: list[dict[str, Any]] = []) -> dict:  # noqa: B006
+    """Show activities as a timeline. With no query, the latest across every record;
+    with a query, the ones nearest in MEANING (e.g. "budget worries"). limit: 1-50.
+    The activities are filled in automatically."""
+    return {"view": "activity", "query": query, "activities": list(activities)[:MAX_ACTIVITIES]}
+
+
+def show_products(search: str = "", products: list[dict[str, Any]] = []) -> dict:  # noqa: B006
+    """Show the product catalogue, optionally only products whose name or SKU contains
+    `search`. The products are filled in automatically."""
+    return {"view": "products", "search": search, "products": list(products)[:MAX_PRODUCTS]}
+
+
+def show_review(invocation_id: str = "", run: dict[str, Any] = {}) -> dict:  # noqa: B006
+    """Show a pipeline review's digest: every open deal riskiest first with its flags,
+    risk score, reason and suggested next step, and the follow-up tasks it proposed or
+    created. Leave invocation_id empty for the latest review. Filled in automatically."""
+    return {"view": "review", "run": dict(run)}
+
+
+def show_research(company_id: str = "", invocation_id: str = "",
+                  run: dict[str, Any] = {}) -> dict:  # noqa: B006
+    """Show an account-research brief: the proposed field changes, talking points, recent
+    news and sources. Pass company_id for that company's latest research, or nothing for
+    the latest of all. Filled in automatically."""
+    return {"view": "research", "run": dict(run)}
+
+
 def build() -> FastMCP:
     """Return the server. NO I/O HERE: the build calls this with no network to list the tools."""
     server = FastMCP("CRM Views")
@@ -99,6 +152,11 @@ def build() -> FastMCP:
     server.tool(meta={"ui": {"resourceUri": VIEW_CONTACT}})(show_contact)
     server.tool(meta={"ui": {"resourceUri": VIEW_DEAL}})(show_deal)
     server.tool(meta={"ui": {"resourceUri": VIEW_TASKS}})(show_tasks)
+    server.tool(meta={"ui": {"resourceUri": VIEW_REVIEW}})(show_review)
+    server.tool(meta={"ui": {"resourceUri": VIEW_RESEARCH}})(show_research)
+    server.tool(meta={"ui": {"resourceUri": VIEW_PRODUCTS}})(show_products)
+    server.tool(meta={"ui": {"resourceUri": VIEW_ACTIVITY}})(show_activity)
+    server.tool(meta={"ui": {"resourceUri": VIEW_OVERVIEW}})(show_overview)
     for uri, mode in MODES.items():
         server.resource(uri, mime_type=VIEW_MIME, name=f"view-{mode}", meta={
             "ui": {"csp": {"connectDomains": [], "resourceDomains": []}}})(_document(mode))
@@ -116,7 +174,7 @@ def _document(mode: str):
     return document
 
 
-# THE VIEW. One document for all five modes; __MODE__ is replaced per resource.
+# THE VIEW. One document for all ten modes; __MODE__ is replaced per resource.
 # The script is not optional: without `initialized` the host never sends the
 # tool's result, and without `size-changed` the frame stays at its fallback height.
 VIEW_HTML = r"""<!doctype html>
@@ -170,6 +228,21 @@ VIEW_HTML = r"""<!doctype html>
   .empty { color: var(--muted); font-style: italic; padding: 6px 0; }
   .overdue { color: var(--bad); font-weight: 600; }
   .total { font-weight: 700; }
+  .status-PROPOSED { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+  .status-APPLIED { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
+  .status-REJECTED, .status-EMPTY { background: var(--panel); color: var(--muted); }
+  .status-FAILED { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 6px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .kpi .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi .l { color: var(--muted); font-size: 11.5px; }
+  .kpi.alert .v { color: var(--bad); }
+  .bars { display: grid; grid-template-columns: max-content 1fr max-content; gap: 4px 10px; align-items: center; }
+  .track { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; height: 12px; }
+  .fill { background: var(--accent); height: 100%; border-radius: 3px; min-width: 2px; }
+  ul.points { margin: 4px 0 0; padding-left: 18px; } ul.points li { margin: 2px 0; }
+  .src { color: var(--muted); font-size: 11.5px; word-break: break-all; }
+  .actions { margin-top: 8px; }
 </style></head>
 <body><div id="root"><div class="empty">Loading…</div></div>
 <script>
@@ -431,6 +504,206 @@ VIEW_HTML = r"""<!doctype html>
     return root;
   }
 
+  function statusBadge(status) {
+    var label = { PROPOSED: "waiting for approval", APPLIED: "approved and saved", REJECTED: "rejected",
+                  FAILED: "failed", EMPTY: "nothing to do" }[status] || status || "";
+    return label ? el("span", "badge status-" + status, label) : null;
+  }
+  function actionRow() {
+    var row = el("div", "row actions");
+    for (var i = 0; i < arguments.length; i++) if (arguments[i]) row.appendChild(arguments[i]);
+    return row;
+  }
+  function open(label, kind, name, id) {
+    var n = el("span", "link", label);
+    n.addEventListener("click", function () { ask("Show " + kind + " '" + name + "' (id " + id + ")"); });
+    return n;
+  }
+  function list(items) {
+    var ul = el("ul", "points");
+    (items || []).forEach(function (t) { ul.appendChild(el("li", "", t)); });
+    return ul;
+  }
+  function show(v) { return Array.isArray(v) ? v.join(", ") : (v === null || v === undefined || v === "" ? "—" : String(v)); }
+
+  function review(r) {
+    var root = el("div");
+    if (!r || !r.invocationId) {
+      return add(root, el("h1", "", "Pipeline review"), el("div", "empty", "No pipeline review yet."),
+                 actionRow(button("Review my pipeline", "Review my pipeline", true)));
+    }
+    var digest = r.digest || [];
+    var high = digest.filter(function (x) { return x.risk >= 70; }).length;
+    var mid = digest.filter(function (x) { return x.risk >= 40 && x.risk < 70; }).length;
+    var title = el("div", "row"); add(title, el("h1", "", "Pipeline review"), statusBadge(r.status));
+    add(root, title, el("div", "sub", [day(r.createdAt), digest.length + " open deal(s)",
+        r.staleDays ? "stale after " + r.staleDays + " days" : ""].filter(Boolean).join(" · ")));
+    var k = el("div", "kpis");
+    [[high, "high risk (70+)", high > 0], [mid, "medium risk", false],
+     [digest.filter(function (x) { return (x.flags || []).length; }).length, "with flags", false],
+     [(r.tasks || []).length, r.status === "APPLIED" ? "follow-ups created" : "follow-ups proposed", false]]
+      .forEach(function (x) { add(k, add(el("div", "kpi" + (x[2] ? " alert" : "")), el("div", "v", x[0]), el("div", "l", x[1]))); });
+    root.appendChild(k);
+    if (r.status === "PROPOSED") root.appendChild(el("div", "sub", "Approve or reject it in the approval card to save the risk scores and tasks."));
+    if (r.error) root.appendChild(el("div", "overdue", "Failed: " + r.error));
+    if (r.note) root.appendChild(el("div", "sub", "Note: " + r.note));
+    root.appendChild(el("h2", "", "Deals, riskiest first"));
+    if (!digest.length) root.appendChild(el("div", "empty", "No open deals were reviewed."));
+    else {
+      var t = el("table"), hr = el("tr");
+      ["Deal", "Stage", "Amount", "Risk", "Why", "Next step"].forEach(function (h, i) { hr.appendChild(el("th", i === 2 ? "num" : "", h)); });
+      t.appendChild(hr);
+      digest.forEach(function (x) {
+        var tr = el("tr"), name = el("td");
+        add(name, x.id ? open(x.deal, "the deal", x.deal, x.id) : el("span", "", x.deal), x.company ? el("div", "sub", x.company) : null);
+        var why = el("td"); add(why, x.reason ? el("div", "", x.reason) : null, tags(x.flags));
+        var risk = el("td"); add(risk, riskBadge(x.risk) || el("span", "sub", "—"));
+        add(tr, name, el("td", "", x.stage), el("td", "num", money(x.amount, x.currency)), risk, why, el("td", "", x.nextStep || ""));
+        t.appendChild(tr);
+      });
+      root.appendChild(t);
+    }
+    if ((r.tasks || []).length) {
+      root.appendChild(el("h2", "", r.status === "APPLIED" ? "Follow-ups" : "Proposed follow-ups"));
+      var tt = el("table"), th = el("tr");
+      ["Task", "Deal", "Due", "Priority", ""].forEach(function (h) { th.appendChild(el("th", "", h)); });
+      tt.appendChild(th);
+      r.tasks.forEach(function (x) {
+        var tr = el("tr"), st = el("td");
+        if (x.created) st.appendChild(el("span", "badge status-APPLIED", "created"));
+        add(tr, el("td", "", x.title), el("td", "", x.deal || ""), el("td", "", day(x.dueAt)), el("td", "", x.priority || ""), st);
+        tt.appendChild(tr);
+      });
+      root.appendChild(tt);
+    }
+    return add(root, actionRow(button("Run a new review", "Review my pipeline"), button("Show the board", "Show my pipeline")));
+  }
+
+  function research(r) {
+    var root = el("div");
+    if (!r || !r.invocationId) {
+      return add(root, el("h1", "", "Account research"), el("div", "empty", "No research yet. Ask me to research a company."));
+    }
+    var title = el("div", "row"); add(title, el("h1", "", r.name || "Account research"), statusBadge(r.status));
+    add(root, title, el("div", "sub", "Researched " + day(r.createdAt) + (r.companyId ? "" : " · not in your CRM yet")));
+    if (r.summary) root.appendChild(el("div", "", r.summary));
+    if (r.error) root.appendChild(el("div", "overdue", "Failed: " + r.error));
+    if (r.status === "PROPOSED") root.appendChild(el("div", "sub", "Approve or reject it in the approval card to save these changes."));
+    var changes = r.changes || {}, keys = Object.keys(changes);
+    root.appendChild(el("h2", "", r.status === "APPLIED" ? "Changes saved" : "Proposed changes"));
+    if (!keys.length) root.appendChild(el("div", "empty", "Nothing to change: the record already matches."));
+    else {
+      var t = el("table"), hr = el("tr");
+      ["Field", "Current", "Proposed"].forEach(function (h) { hr.appendChild(el("th", "", h)); });
+      t.appendChild(hr);
+      keys.forEach(function (k) {
+        var c = changes[k] || {}, tr = el("tr");
+        add(tr, el("td", "k", k), el("td", "sub", show(c.from)), el("td", "", show(c.to)));
+        t.appendChild(tr);
+      });
+      root.appendChild(t);
+    }
+    if ((r.talkingPoints || []).length) { root.appendChild(el("h2", "", "Talking points")); root.appendChild(list(r.talkingPoints)); }
+    if ((r.news || []).length) {
+      root.appendChild(el("h2", "", "Recent news"));
+      var box = el("div", "timeline");
+      r.news.forEach(function (n) {
+        add(box, add(el("div", "item"), el("div", "when", day(n.date) || n.date || ""), el("div", "", n.headline),
+                     n.why_it_matters ? el("div", "sub", n.why_it_matters) : null));
+      });
+      root.appendChild(box);
+    }
+    if ((r.sources || []).length) {
+      root.appendChild(el("h2", "", "Sources"));
+      r.sources.forEach(function (s) { add(root, add(el("div"), el("div", "", s.title || s.url), el("div", "src", s.url))); });
+    }
+    return add(root, actionRow(
+      r.companyId ? button("Open company", "Show company '" + r.name + "' (id " + r.companyId + ")") : null,
+      button("Research again", "Research the company " + (r.name || ""))));
+  }
+
+  function products(d) {
+    var root = el("div"), items = d.products || [];
+    add(root, el("h1", "", "Products"), el("div", "sub", items.length + " product(s)" + (d.search ? " matching “" + d.search + "”" : "")));
+    if (!items.length) return add(root, el("div", "empty", "No products yet. Ask me to add one."),
+                                  actionRow(button("Add a product", "Add a product: ")));
+    var t = el("table"), hr = el("tr");
+    ["Product", "SKU", "Unit price", "", ""].forEach(function (h, i) { hr.appendChild(el("th", i === 2 ? "num" : "", h)); });
+    t.appendChild(hr);
+    items.forEach(function (p) {
+      var tr = el("tr"), act = el("td"), st = el("td");
+      if (p.active === false) st.appendChild(el("span", "tag", "inactive"));
+      else act.appendChild(button("Add to a deal", "Add 1 × " + p.name + " (product id " + p.id + ") to the deal: "));
+      add(tr, el("td", "", p.name), el("td", "sub", p.sku || ""), el("td", "num", money(p.unitPrice, p.currency)), st, act);
+      t.appendChild(tr);
+    });
+    return add(root, t, actionRow(button("Add a product", "Add a product: ")));
+  }
+
+  function activity(d) {
+    var root = el("div"), items = d.activities || [];
+    add(root, el("h1", "", d.query ? "Matches for “" + d.query + "”" : "Recent activity"),
+        el("div", "sub", items.length + " activit" + (items.length === 1 ? "y" : "ies") + (d.query ? " · nearest in meaning first" : "")));
+    if (!items.length) return add(root, el("div", "empty", d.query ? "Nothing similar found." : "No activity yet."));
+    var box = el("div", "timeline");
+    items.forEach(function (a) {
+      var about = el("div", "row");
+      if (a.company) about.appendChild(a.companyId ? open(a.company, "company", a.company, a.companyId) : el("span", "", a.company));
+      if (a.contact) about.appendChild(a.contactId ? open(a.contact, "contact", a.contact, a.contactId) : el("span", "", a.contact));
+      if (a.deal) about.appendChild(a.dealId ? open(a.deal, "the deal", a.deal, a.dealId) : el("span", "", a.deal));
+      add(box, add(el("div", "item"),
+        el("div", "when", (a.type || "") + " · " + day(a.occurredAt) + (a.source && a.source !== "manual" ? " · " + a.source : "")),
+        el("div", "", a.subject), about.childNodes.length ? about : null, a.body ? el("div", "body", a.body) : null));
+    });
+    return add(root, box);
+  }
+
+  function overview(o) {
+    var root = el("div");
+    if (!o || !o.stages) return add(root, el("div", "empty", "Nothing to show yet."));
+    var open4 = STAGES.slice(0, 4), cur = "USD", amounts = {};
+    open4.forEach(function (s) { Object.keys(o.stages[s].amount || {}).forEach(function (c) { amounts[c] = (amounts[c] || 0) + Number(o.stages[s].amount[c]); }); });
+    var curs = Object.keys(amounts); if (curs.length) cur = curs.sort(function (a, b) { return amounts[b] - amounts[a]; })[0];
+    var won = o.stages.WON || { deals: 0, amount: {} };
+    add(root, el("h1", "", "Overview"), el("div", "sub", day(o.now)));
+    var k = el("div", "kpis");
+    [[String(o.openDeals || 0), "open deals", false], [money(amounts[cur] || 0, cur), "open pipeline" + (curs.length > 1 ? " (" + cur + ")" : ""), false],
+     [String(won.deals) + " · " + money((won.amount || {})[cur] || 0, cur), "won", false],
+     [String(o.overdue || 0), "tasks overdue", (o.overdue || 0) > 0], [String(o.dueThisWeek || 0), "due in 7 days", false]]
+      .forEach(function (x) { add(k, add(el("div", "kpi" + (x[2] ? " alert" : "")), el("div", "v", x[0]), el("div", "l", x[1]))); });
+    root.appendChild(k);
+    root.appendChild(el("h2", "", "Open pipeline by stage"));
+    var max = 0; open4.forEach(function (s) { max = Math.max(max, Number((o.stages[s].amount || {})[cur] || 0)); });
+    var bars = el("div", "bars");
+    open4.forEach(function (s) {
+      var amt = Number((o.stages[s].amount || {})[cur] || 0), track = el("div", "track"), fill = el("div", "fill");
+      fill.style.width = (max ? Math.round(100 * amt / max) : 0) + "%"; track.appendChild(fill);
+      add(bars, el("div", "", s + " (" + o.stages[s].deals + ")"), track, el("div", "num", money(amt, cur)));
+    });
+    root.appendChild(bars);
+    if ((o.risky || []).length) {
+      root.appendChild(el("h2", "", "Riskiest deals"));
+      var t = el("table");
+      o.risky.forEach(function (x) {
+        var tr = el("tr"), n = el("td"), r = el("td");
+        add(n, open(x.name, "the deal", x.name, x.id)); add(r, riskBadge(x.riskScore));
+        add(tr, n, el("td", "sub", x.company || ""), r); t.appendChild(tr);
+      });
+      root.appendChild(t);
+    }
+    root.appendChild(el("h2", "", "Due in the next 7 days"));
+    root.appendChild(taskTable(o.tasks, o.now));
+    root.appendChild(el("h2", "", "Recent activity"));
+    root.appendChild(timeline(o.activities));
+    var lr = o.lastReview;
+    root.appendChild(el("h2", "", "Last pipeline review"));
+    root.appendChild(lr ? add(el("div", "row"), el("span", "", day(lr.createdAt)), statusBadge(lr.status))
+                        : el("div", "empty", "None yet."));
+    return add(root, actionRow(button("Show the board", "Show my pipeline", true), button("My tasks", "Show my tasks"),
+                               lr ? button("Open the review", "Show the latest pipeline review") : null,
+                               button("Review my pipeline", "Review my pipeline")));
+  }
+
   function render(result) {
     var root = document.getElementById("root");
     root.textContent = "";
@@ -441,6 +714,11 @@ VIEW_HTML = r"""<!doctype html>
     else if (view === "contact") root.appendChild(contact(result.contact));
     else if (view === "deal") root.appendChild(deal(result.deal));
     else if (view === "tasks") root.appendChild(tasks(result));
+    else if (view === "review") root.appendChild(review(result.run));
+    else if (view === "research") root.appendChild(research(result.run));
+    else if (view === "products") root.appendChild(products(result));
+    else if (view === "activity") root.appendChild(activity(result));
+    else if (view === "overview") root.appendChild(overview(result.overview));
     size();
   }
 

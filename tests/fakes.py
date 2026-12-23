@@ -395,6 +395,11 @@ class FakeAgentDB:
         return {"updateWorkflowRunCollection": self._update(
             "WorkflowRun", user_id, {"invocationId": invocation_id}, set)}
 
+    async def runs_of(self, *, user_id, workflow, first=None):
+        rows = [r for r in self.rows("WorkflowRun", user_id) if r["workflow"] == workflow]
+        rows.sort(key=lambda r: r["createdAt"], reverse=True)
+        return {"workflowRunCollection": conn(rows[: first or 1])}
+
     async def recent_runs(self, *, user_id, first=None):
         rows = sorted(self.rows("WorkflowRun", user_id), key=lambda r: r["createdAt"], reverse=True)
         return {"workflowRunCollection": conn(rows[: first or 10])}

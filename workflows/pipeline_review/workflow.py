@@ -36,7 +36,7 @@ PARALLEL = 3
 
 MANIFEST = WorkflowManifest(
     slug="pipeline-review",
-    version="0.1.1",
+    version="0.1.2",
     display_name="Pipeline Review",
     description=("Reviews your open deals: flags stale, overdue and next-step-less deals, scores "
                  "each one's risk, and proposes risk scores and follow-up tasks to save, after "
@@ -136,7 +136,7 @@ def digest_of(deals: list[dict[str, Any]], scores: dict[str, dict]) -> dict[str,
     rows, updates, tasks = [], [], []
     for d in deals:
         s = scores.get(d["id"])
-        rows.append({"deal": d["name"], "company": d.get("company"), "stage": d["stage"],
+        rows.append({"id": d["id"], "deal": d["name"], "company": d.get("company"), "stage": d["stage"],
                      "amount": d.get("amount"), "currency": d.get("currency"),
                      "risk": (s or {}).get("risk"), "reason": (s or {}).get("reason"),
                      "flags": d["flags"], "nextStep": (s or {}).get("next_step")})

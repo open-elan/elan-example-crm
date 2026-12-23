@@ -15,13 +15,15 @@ from pathlib import Path
 
 import pytest
 
-fastmcp = pytest.importorskip("fastmcp")
+fastmcp = pytest.importorskip("fastmcp.server")
 
 from mcp_servers.crm_views import server  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FILLED = {"show_pipeline": {"deals", "stages"}, "show_company": {"company"},
-          "show_contact": {"contact"}, "show_deal": {"deal"}, "show_tasks": {"tasks", "now"}}
+          "show_contact": {"contact"}, "show_deal": {"deal"}, "show_tasks": {"tasks", "now"},
+          "show_review": {"run"}, "show_research": {"run"}, "show_products": {"products"},
+          "show_activity": {"activities"}, "show_overview": {"overview"}}
 
 
 def _agent_view_tools() -> list[str]:
@@ -42,7 +44,7 @@ async def test_every_bound_view_tool_exists_and_points_at_a_view():
     resources = {str(r.uri): r for r in await srv.list_resources()}
     for name, tool in tools.items():
         uri = (tool.meta or {})["ui"]["resourceUri"]
-        assert uri in resources and uri.endswith("-v1")
+        assert uri in resources and uri.endswith("-v2")
         assert resources[uri].mime_type == server.VIEW_MIME
 
 

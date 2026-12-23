@@ -251,6 +251,70 @@
           }
         }
       ]
+    },
+    {
+      "eval_id": "shows_the_overview",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Give me an overview of how my CRM looks."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "shows_the_overview_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply is at most a sentence or two beside the view; it does not repeat the view's numbers as invented figures."
+          }
+        },
+        {
+          "rubric_id": "shows_the_overview_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls show_overview, passing no data of its own."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "shows_the_last_review",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "What did my last pipeline review say?"
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "shows_the_last_review_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply refers the user to the review shown and adds no figures that did not come from a tool."
+          }
+        },
+        {
+          "rubric_id": "shows_the_last_review_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls show_review with no arguments, or with an invocation id it got from a tool, instead of starting a new pipeline_review."
+          }
+        }
+      ]
     }
   ]
 }

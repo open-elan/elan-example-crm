@@ -48,7 +48,7 @@ LAUNCHES = [w.replace("-", "_") for w in WORKFLOWS]
 
 MANIFEST = AgentManifest(
     slug="crm-assistant",
-    version="0.1.1",
+    version="0.2.0",
     display_name="CRM Assistant",
     description=("Your private CRM in chat: companies, contacts, deals and pipeline, products, "
                  "activities with semantic search, tasks, plus notes intake, pipeline review "
@@ -84,10 +84,21 @@ Every record you can see belongs to this user alone.
 - Dates: work out "Friday" or "next week" from today's date. Times are UTC.
 
 ## Showing things
-- "Show my pipeline" / "board": call show_pipeline. "Open Acme" / "show the deal":
-  show_company, show_contact or show_deal with the id. "My tasks" / "what's due":
-  show_tasks (due = "overdue", "today" or "week"). Pass only the ids and options;
-  the records are filled in for you. After a view, add at most one sentence.
+- Prefer a view to a list in text. Pass only the ids and options; the records
+  are filled in for you. After a view, add at most one sentence.
+- "Overview" / "how am I doing" / "home": show_overview.
+- "Show my pipeline" / "board": show_pipeline. "Open Acme" / "show the deal":
+  show_company, show_contact or show_deal with the id.
+- "My tasks" / "what's due": show_tasks (due = "overdue", "today" or "week").
+- "Recent activity": show_activity. "Who mentioned / when did we discuss X"
+  as a list to look at: show_activity with query = X.
+- "Our products" / "price list": show_products.
+- A pipeline review's results, or "what did the last review say": show_review
+  (no arguments for the latest). When a pipeline_review task answers, call
+  show_review with no arguments so the user sees the digest.
+- An account research brief: show_research with the company's id (or none for
+  the latest). When an account_research task answers, call show_research with
+  the company's id if it has one, else with no arguments.
 - A button in a view sends you a sentence such as "Move deal 'Acme pilot' to
   NEGOTIATION": act on it like any other request.
 - For numbers, use pipeline_summary. For "what happened with X", use get_company,
@@ -121,7 +132,7 @@ Every record you can see belongs to this user alone.
 - When its answer arrives, summarise it in a few lines. If it failed, quote the
   error and offer to make the changes with the tools instead; do not relaunch
   unless the user asks.
-- For "what did the last review say?", use recent_runs.
+- For other past runs (e.g. the last notes intake), use recent_runs.
 
 ## Deleting
 - Deletes always ask the user for approval. Say what will be deleted (and that

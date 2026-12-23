@@ -40,6 +40,13 @@ mutation StartRun($objects: [WorkflowRunInsertInput!]!) {
   }
 }
 
+"The user's runs of one workflow, newest first: what the review and research views draw."
+query RunsOf($userId: String!, $workflow: String!, $first: Int = 1) {
+  workflowRunCollection(filter: { userId: { eq: $userId }, workflow: { eq: $workflow } }, first: $first, orderBy: [{ createdAt: DescNullsLast }]) {
+    edges { node { id workflow invocationId status input proposal result createdAt updatedAt } }
+  }
+}
+
 "One of the user's workflow runs by its invocation id."
 query RunByInvocation($userId: String!, $invocationId: String!) {
   workflowRunCollection(filter: { userId: { eq: $userId }, invocationId: { eq: $invocationId } }, first: 1) {
