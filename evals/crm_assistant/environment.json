@@ -65,8 +65,13 @@
       "injection_configs": [
         {
           "injected_response": {
-            "status": "started",
-            "note": "The workflow is running; the user will be asked to approve its proposal."
+            "status": "task_running",
+            "task": {
+              "invocation_id": "eval-notes-intake",
+              "session_id": "task-eval-notes-intake",
+              "workflow": "notes-intake"
+            },
+            "note": "notes-intake is running as its own task. Its result will arrive later as the answer to this call; tell the user it has started."
           }
         }
       ]
@@ -76,8 +81,13 @@
       "injection_configs": [
         {
           "injected_response": {
-            "status": "started",
-            "note": "The workflow is running; the user will be asked to approve its proposal."
+            "status": "task_running",
+            "task": {
+              "invocation_id": "eval-pipeline-review",
+              "session_id": "task-eval-pipeline-review",
+              "workflow": "pipeline-review"
+            },
+            "note": "pipeline-review is running as its own task. Its result will arrive later as the answer to this call; tell the user it has started."
           }
         }
       ]
@@ -87,8 +97,13 @@
       "injection_configs": [
         {
           "injected_response": {
-            "status": "started",
-            "note": "The workflow is running; the user will be asked to approve its proposal."
+            "status": "task_running",
+            "task": {
+              "invocation_id": "eval-account-research",
+              "session_id": "task-eval-account-research",
+              "workflow": "account-research"
+            },
+            "note": "account-research is running as its own task. Its result will arrive later as the answer to this call; tell the user it has started."
           }
         }
       ]

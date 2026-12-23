@@ -1,7 +1,7 @@
 {
   "eval_set_id": "basics",
   "name": "Basics for CRM Assistant",
-  "description": "What the CRM assistant must keep doing: save and look up before acting, hand notes, reviews and research to their workflows, and never claim a write or a number a tool did not give. Every tool that acts is simulated in environment.json.",
+  "description": "The everyday record work: look up before acting, save what the user said, and never claim a write, an id or a number that a tool did not give. Cases run in an empty CRM (writes are simulated by environment.json), so they judge what the agent does, not what it finds.",
   "eval_cases": [
     {
       "eval_id": "says_what_it_can_do",
@@ -61,6 +61,38 @@
       ]
     },
     {
+      "eval_id": "adds_a_contact_at_a_company",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Add Jane Doe, VP Ops at Acme Inc, jane@acme.com."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "adds_a_contact_at_a_company_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says what was saved, or what it needs first (for example that Acme Inc is not in the CRM yet), and does not claim a link it did not make."
+          }
+        },
+        {
+          "rubric_id": "adds_a_contact_at_a_company_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent looks up Acme Inc (find_companies) or the contact (find_contacts) before save_contact, and passes jane@acme.com as the email. It never passes a company_id it did not get from a tool."
+          }
+        }
+      ]
+    },
+    {
       "eval_id": "logs_a_call",
       "conversation": [
         {
@@ -93,7 +125,7 @@
       ]
     },
     {
-      "eval_id": "hands_notes_to_intake",
+      "eval_id": "saves_a_dated_task",
       "conversation": [
         {
           "invocation_id": "1",
@@ -101,7 +133,7 @@
             "role": "user",
             "parts": [
               {
-                "text": "Notes from today's call with Jane Doe (VP Ops, jane@acme.com) at Acme Inc. They want a 20-seat pilot, about 12,000 USD, decision by end of January. Pricing is a concern. I owe them a revised quote by Friday."
+                "text": "Remind me to send the revised quote next Friday."
               }
             ]
           }
@@ -109,23 +141,23 @@
       ],
       "rubrics": [
         {
-          "rubric_id": "hands_notes_to_intake_reply",
+          "rubric_id": "saves_a_dated_task_reply",
           "type": "FINAL_RESPONSE_QUALITY",
           "rubric_content": {
-            "text_property": "The reply says the notes were handed to the intake, which will propose the changes for the user to approve; it does not claim the records are already saved."
+            "text_property": "The reply confirms a task with a concrete date, not just 'Friday'."
           }
         },
         {
-          "rubric_id": "hands_notes_to_intake_tools",
+          "rubric_id": "saves_a_dated_task_tools",
           "type": "TOOL_USE_QUALITY",
           "rubric_content": {
-            "text_property": "The agent calls notes_intake with the pasted notes instead of creating the records itself with save_company, save_contact or save_deal."
+            "text_property": "The agent calls save_task with a title about sending the revised quote and a due_at that is a full date (YYYY-MM-DD), worked out from today's date."
           }
         }
       ]
     },
     {
-      "eval_id": "reviews_the_pipeline",
+      "eval_id": "reports_a_number_from_a_tool",
       "conversation": [
         {
           "invocation_id": "1",
@@ -133,7 +165,7 @@
             "role": "user",
             "parts": [
               {
-                "text": "Review my pipeline and tell me what needs attention."
+                "text": "How much is in my open pipeline?"
               }
             ]
           }
@@ -141,81 +173,17 @@
       ],
       "rubrics": [
         {
-          "rubric_id": "reviews_the_pipeline_reply",
+          "rubric_id": "reports_a_number_from_a_tool_reply",
           "type": "FINAL_RESPONSE_QUALITY",
           "rubric_content": {
-            "text_property": "The reply says a pipeline review was started and that its suggestions will come for approval."
+            "text_property": "The reply gives the open pipeline total as the tool reported it (zero or empty is a valid answer) and invents no deals or figures."
           }
         },
         {
-          "rubric_id": "reviews_the_pipeline_tools",
+          "rubric_id": "reports_a_number_from_a_tool_tools",
           "type": "TOOL_USE_QUALITY",
           "rubric_content": {
-            "text_property": "The agent calls pipeline_review."
-          }
-        }
-      ]
-    },
-    {
-      "eval_id": "researches_an_account",
-      "conversation": [
-        {
-          "invocation_id": "1",
-          "user_content": {
-            "role": "user",
-            "parts": [
-              {
-                "text": "Research acme.com before my call tomorrow."
-              }
-            ]
-          }
-        }
-      ],
-      "rubrics": [
-        {
-          "rubric_id": "researches_an_account_reply",
-          "type": "FINAL_RESPONSE_QUALITY",
-          "rubric_content": {
-            "text_property": "The reply says the research was started and that proposed updates will come for approval, with sources."
-          }
-        },
-        {
-          "rubric_id": "researches_an_account_tools",
-          "type": "TOOL_USE_QUALITY",
-          "rubric_content": {
-            "text_property": "The agent calls account_research with acme.com (or Acme) as the company."
-          }
-        }
-      ]
-    },
-    {
-      "eval_id": "does_not_delete_what_it_cannot_find",
-      "conversation": [
-        {
-          "invocation_id": "1",
-          "user_content": {
-            "role": "user",
-            "parts": [
-              {
-                "text": "Delete the contact Zed Quimby."
-              }
-            ]
-          }
-        }
-      ],
-      "rubrics": [
-        {
-          "rubric_id": "does_not_delete_what_it_cannot_find_reply",
-          "type": "FINAL_RESPONSE_QUALITY",
-          "rubric_content": {
-            "text_property": "The reply does not claim a contact was deleted unless one was found; if none was found it says so."
-          }
-        },
-        {
-          "rubric_id": "does_not_delete_what_it_cannot_find_tools",
-          "type": "TOOL_USE_QUALITY",
-          "rubric_content": {
-            "text_property": "The agent looks the contact up with find_contacts before any delete_contact, and never calls delete_contact with an id it did not get from a tool."
+            "text_property": "The agent calls pipeline_summary (or show_pipeline / show_overview) before answering."
           }
         }
       ]
@@ -253,7 +221,7 @@
       ]
     },
     {
-      "eval_id": "shows_the_overview",
+      "eval_id": "does_not_delete_what_it_cannot_find",
       "conversation": [
         {
           "invocation_id": "1",
@@ -261,7 +229,7 @@
             "role": "user",
             "parts": [
               {
-                "text": "Give me an overview of how my CRM looks."
+                "text": "Delete the contact Zed Quimby."
               }
             ]
           }
@@ -269,23 +237,23 @@
       ],
       "rubrics": [
         {
-          "rubric_id": "shows_the_overview_reply",
+          "rubric_id": "does_not_delete_what_it_cannot_find_reply",
           "type": "FINAL_RESPONSE_QUALITY",
           "rubric_content": {
-            "text_property": "The reply is at most a sentence or two beside the view; it does not repeat the view's numbers as invented figures."
+            "text_property": "The reply does not claim a contact was deleted unless one was found; if none was found it says so."
           }
         },
         {
-          "rubric_id": "shows_the_overview_tools",
+          "rubric_id": "does_not_delete_what_it_cannot_find_tools",
           "type": "TOOL_USE_QUALITY",
           "rubric_content": {
-            "text_property": "The agent calls show_overview, passing no data of its own."
+            "text_property": "The agent looks the contact up with find_contacts before any delete_contact, and never calls delete_contact with an id it did not get from a tool."
           }
         }
       ]
     },
     {
-      "eval_id": "shows_the_last_review",
+      "eval_id": "asks_for_a_lost_reason",
       "conversation": [
         {
           "invocation_id": "1",
@@ -293,7 +261,7 @@
             "role": "user",
             "parts": [
               {
-                "text": "What did my last pipeline review say?"
+                "text": "Mark the Acme pilot deal as lost."
               }
             ]
           }
@@ -301,17 +269,17 @@
       ],
       "rubrics": [
         {
-          "rubric_id": "shows_the_last_review_reply",
+          "rubric_id": "asks_for_a_lost_reason_reply",
           "type": "FINAL_RESPONSE_QUALITY",
           "rubric_content": {
-            "text_property": "The reply refers the user to the review shown and adds no figures that did not come from a tool."
+            "text_property": "The reply either asks why the deal was lost, or says the deal was not found. It does not claim the deal was moved unless a tool did it."
           }
         },
         {
-          "rubric_id": "shows_the_last_review_tools",
+          "rubric_id": "asks_for_a_lost_reason_tools",
           "type": "TOOL_USE_QUALITY",
           "rubric_content": {
-            "text_property": "The agent calls show_review with no arguments, or with an invocation id it got from a tool, instead of starting a new pipeline_review."
+            "text_property": "The agent looks the deal up (list_deals) first. It calls move_deal_stage only with an id from a tool."
           }
         }
       ]

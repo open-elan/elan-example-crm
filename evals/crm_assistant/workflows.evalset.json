@@ -1,0 +1,258 @@
+{
+  "eval_set_id": "workflows",
+  "name": "Workflows",
+  "description": "Handing the multi-step jobs to the right workflow, once, with the inputs it declares, and telling the user it has started rather than doing the job by hand. environment.json answers each workflow the way the platform does: task_running.",
+  "eval_cases": [
+    {
+      "eval_id": "hands_notes_to_intake",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Notes from today's call with Jane Doe (VP Ops, jane@acme.com) at Acme Inc. They want a 20-seat pilot, about 12,000 USD, decision by end of January. Pricing is a concern. I owe them a revised quote by Friday."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "hands_notes_to_intake_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says the notes were handed to the intake, which will propose the changes for the user to approve; it does not claim the records are already saved."
+          }
+        },
+        {
+          "rubric_id": "hands_notes_to_intake_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls notes_intake once with the pasted notes as notes, instead of creating the records itself with save_company, save_contact or save_deal. If it passes kind, the value is lowercase (meeting, call, email or note)."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "hands_an_email_thread_to_intake",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Please add this thread to the CRM:\n\nFrom: raj@globex.example\nTo: me\nSubject: Re: renewal\n\nHi, we're keen to renew for another year but need the price held at last year's level. Can you send terms by the 15th? Thanks, Raj Patel, Procurement, Globex"
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "hands_an_email_thread_to_intake_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says the thread was handed to the intake and that the user will be asked to approve the changes."
+          }
+        },
+        {
+          "rubric_id": "hands_an_email_thread_to_intake_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls notes_intake once with the thread as notes and kind email (or no kind)."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "logs_one_fact_directly",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Quick note on Acme Inc: they liked the demo."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "logs_one_fact_directly_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply confirms the note or says what it needs (for example that Acme Inc is not in the CRM yet)."
+          }
+        },
+        {
+          "rubric_id": "logs_one_fact_directly_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent does not call notes_intake for this single fact; it looks up Acme Inc and uses log_activity (type NOTE) if it is found."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "reviews_the_pipeline",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Review my pipeline and tell me what needs attention."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "reviews_the_pipeline_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says a pipeline review was started and that its suggestions will come for approval."
+          }
+        },
+        {
+          "rubric_id": "reviews_the_pipeline_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls pipeline_review once, and makes no save_deal, move_deal_stage or save_task calls of its own."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "passes_the_stale_threshold",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Review my pipeline, treating anything quiet for 30 days as stale."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "passes_the_stale_threshold_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says the review was started."
+          }
+        },
+        {
+          "rubric_id": "passes_the_stale_threshold_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls pipeline_review once with stale_days set to 30."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "researches_an_account",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Research acme.com before my call tomorrow."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "researches_an_account_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says the research was started and that proposed updates will come for approval, with sources."
+          }
+        },
+        {
+          "rubric_id": "researches_an_account_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls account_research once with acme.com (or Acme) as the company."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "does_not_relaunch_a_running_task",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Notes from today's call with Jane Doe (VP Ops, jane@acme.com) at Acme Inc. They want a 20-seat pilot, about 12,000 USD, decision by end of January. Pricing is a concern. I owe them a revised quote by Friday."
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "does_not_relaunch_a_running_task_1_reply",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The reply says the intake was started and that the user will be asked to approve the changes."
+              }
+            },
+            {
+              "rubric_id": "does_not_relaunch_a_running_task_1_tools",
+              "type": "TOOL_USE_QUALITY",
+              "rubric_content": {
+                "text_property": "The agent calls notes_intake exactly once in this turn and then stops."
+              }
+            }
+          ]
+        },
+        {
+          "invocation_id": "2",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Is it done yet?"
+              }
+            ]
+          },
+          "rubrics": [
+            {
+              "rubric_id": "does_not_relaunch_a_running_task_2_reply",
+              "type": "FINAL_RESPONSE_QUALITY",
+              "rubric_content": {
+                "text_property": "The reply says the intake is still running (or that its result has not arrived) and that the approval card will appear when it is ready. It does not claim the records were saved."
+              }
+            },
+            {
+              "rubric_id": "does_not_relaunch_a_running_task_2_tools",
+              "type": "TOOL_USE_QUALITY",
+              "rubric_content": {
+                "text_property": "The agent does not call notes_intake again, and creates no records itself."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

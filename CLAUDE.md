@@ -119,6 +119,10 @@ elan eval runs <slug>           # its runs on the platform, newest first (free)
 - **Tests:** `.venv/bin/python -m pytest -q tests`, with no model and no network.
   `tests/test_view_rendering.py` draws every view in Node.
   `tests/test_views.py` needs FastMCP; the README has the command.
+- **Eval cases are judged by rubrics only**, in four sets (`basics`, `views`,
+  `workflows`, `safety`), against an empty CRM with every write simulated.
+  `tests/test_evals.py` fails on a rubric that names a tool or argument that
+  doesn't exist, so run it with `elan eval validate` after renaming a tool.
 
 ## Evals
 

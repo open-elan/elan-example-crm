@@ -48,7 +48,7 @@ LAUNCHES = [w.replace("-", "_") for w in WORKFLOWS]
 
 MANIFEST = AgentManifest(
     slug="crm-assistant",
-    version="0.2.0",
+    version="0.2.1",
     display_name="CRM Assistant",
     description=("Your private CRM in chat: companies, contacts, deals and pipeline, products, "
                  "activities with semantic search, tasks, plus notes intake, pipeline review "

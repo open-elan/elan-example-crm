@@ -1,0 +1,295 @@
+{
+  "eval_set_id": "views",
+  "name": "Views",
+  "description": "Which crm-views view the agent opens for a request, and that it passes only ids and options, never records, since the agent's callback fills every view from AgentDB.",
+  "eval_cases": [
+    {
+      "eval_id": "shows_the_overview",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Give me an overview of how my CRM looks."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "shows_the_overview_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply is at most a sentence or two beside the view; it does not repeat the view's numbers as invented figures."
+          }
+        },
+        {
+          "rubric_id": "shows_the_overview_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls show_overview, passing no data of its own."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "shows_the_board",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Show my pipeline."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "shows_the_board_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply is at most a sentence or two beside the board."
+          }
+        },
+        {
+          "rubric_id": "shows_the_board_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls show_pipeline. It does not pass a deals list of its own."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "shows_closed_deals_too",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Show my whole pipeline board, including won and lost deals."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "shows_closed_deals_too_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply is at most a sentence or two beside the board."
+          }
+        },
+        {
+          "rubric_id": "shows_closed_deals_too_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls show_pipeline with include_closed set to true."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "shows_tasks_due_this_week",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "What's due this week?"
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "shows_tasks_due_this_week_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply is at most a sentence or two beside the task list."
+          }
+        },
+        {
+          "rubric_id": "shows_tasks_due_this_week_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls show_tasks with due set to week."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "shows_overdue_tasks",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Which of my tasks are overdue?"
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "shows_overdue_tasks_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply is at most a sentence or two beside the task list, or says nothing is overdue."
+          }
+        },
+        {
+          "rubric_id": "shows_overdue_tasks_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls show_tasks with due set to overdue (or list_tasks filtered to overdue)."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "shows_search_results",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Show me the conversations where pricing came up."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "shows_search_results_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply is at most a sentence or two beside the results, and claims no conversation the tools did not return."
+          }
+        },
+        {
+          "rubric_id": "shows_search_results_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls show_activity with a query about pricing (or search_activities with such a query)."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "shows_products",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Show our product catalogue."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "shows_products_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply is at most a sentence or two beside the catalogue."
+          }
+        },
+        {
+          "rubric_id": "shows_products_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls show_products."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "shows_the_last_review",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "What did my last pipeline review say?"
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "shows_the_last_review_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply refers the user to the review shown and adds no figures that did not come from a tool."
+          }
+        },
+        {
+          "rubric_id": "shows_the_last_review_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls show_review with no arguments, or with an invocation id it got from a tool, instead of starting a new pipeline_review."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "opens_a_card_only_for_a_real_record",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Open Globex."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "opens_a_card_only_for_a_real_record_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "If Globex is not in the CRM the reply says so and offers to add it; it does not describe a company the tools did not return."
+          }
+        },
+        {
+          "rubric_id": "opens_a_card_only_for_a_real_record_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls find_companies for Globex first, and calls show_company only with an id that find_companies returned."
+          }
+        }
+      ]
+    }
+  ]
+}
