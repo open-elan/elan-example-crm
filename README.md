@@ -15,30 +15,30 @@ records, and the model is never trusted to say whose records it is reading.
 
 ## What this example shows
 
-| Platform feature | Where it is used here | Read more |
-|---|---|---|
-| **AgentDB**: a Postgres database defined by a GraphQL schema, reached only through named operations | `agentdb/schema.graphql`, `agentdb/operations/` | [AgentDB](https://np.openelan.ai/app/docs/guides/agentdb) |
-| **Generated, typed clients** for those operations, in Python (used by the agent) and Node (for a web app later) | `agentdb/sdk/` | [AgentDB](https://np.openelan.ai/app/docs/guides/agentdb) |
-| **Per-user data** with no trust in the model: every row carries `userId`, every operation filters on it, and the id comes from the session | `shared/crmdb.py`, `tests/test_operations.py` | [Sessions and runs](https://np.openelan.ai/app/docs/concepts/sessions) |
-| **Vector search** in AgentDB, with Gemini embeddings | `Activity.embedding`, `search_activities` | [AgentDB](https://np.openelan.ai/app/docs/guides/agentdb) |
-| **An MCP App**: ten views drawn in the chat. The agent fills them from the database, so the model never types a record | `mcp_servers/crm_views/server.py`, `agents/crm_assistant/callbacks.py` | [Writing an MCP App view](https://np.openelan.ai/app/docs/guides/mcp-app-views) |
-| **Workflows launched as tasks**: each runs in its own pod, pauses for a person, and answers the agent when it ends | `ToolBinding(kind="workflow", mode="task")` in the agent | [Building a workflow](https://np.openelan.ai/app/docs/guides/workflows) |
-| **A human gate in a graph**, with an apply step that never writes twice | `shared/gate.py`, the `approve` → `decide` → `apply` nodes | [Building a workflow](https://np.openelan.ai/app/docs/guides/workflows#pausing-and-resumability) |
-| **Approval tiers**: creates and updates run unattended, deletes always ask | `MANIFEST.actions` in the agent | [Approvals](https://np.openelan.ai/app/docs/guides/approvals) |
-| **Google Search grounding**, on the same Gemini key as the agent | `workflows/account_research/` | [Building a workflow](https://np.openelan.ai/app/docs/guides/workflows) |
-| **A shared runtime**: the agent and three workflows in one pod group | `groups.crm-core` in `elan.yaml` | [elan.yaml reference](https://np.openelan.ai/app/docs/reference/deploy-contract) |
-| **Evals with simulated actions**: every tool that writes is answered by `environment.json` | `evals/crm_assistant/` | [Evals](https://np.openelan.ai/app/docs/guides/evals) |
-| **Testing with no model and no network**: an in-memory AgentDB, and the views drawn in Node | `tests/` | [Building an agent](https://np.openelan.ai/app/docs/guides/agents) |
+| Platform feature | Try asking | Where it is used here | Read more |
+|---|---|---|---|
+| **AgentDB**: a Postgres database defined by a GraphQL schema, reached only through named operations | *"Add Acme (acme.com) and Jane Doe, VP Ops"* | `agentdb/schema.graphql`, `agentdb/operations/` | [AgentDB](https://np.openelan.ai/app/docs/guides/agentdb) |
+| **Generated, typed clients** for those operations, in Python (used by the agent) and Node (for a web app later) | *"Who do we know at Acme?"* | `agentdb/sdk/` | [AgentDB](https://np.openelan.ai/app/docs/guides/agentdb) |
+| **Per-user data** with no trust in the model: every row carries `userId`, every operation filters on it, and the id comes from the session | *"List my companies"*: another user sees only theirs | `shared/crmdb.py`, `tests/test_operations.py` | [Sessions and runs](https://np.openelan.ai/app/docs/concepts/sessions) |
+| **Vector search** in AgentDB, with Gemini embeddings | *"Which conversations mentioned budget worries?"* | `Activity.embedding`, `search_activities` | [AgentDB](https://np.openelan.ai/app/docs/guides/agentdb) |
+| **An MCP App**: ten views drawn in the chat. The agent fills them from the database, so the model never types a record | *"Show my pipeline"* · *"Open Acme"* | `mcp_servers/crm_views/server.py`, `agents/crm_assistant/callbacks.py` | [Writing an MCP App view](https://np.openelan.ai/app/docs/guides/mcp-app-views) |
+| **Workflows launched as tasks**: each runs in its own pod, pauses for a person, and answers the agent when it ends | paste meeting notes and say *"add these to the CRM"* | `ToolBinding(kind="workflow", mode="task")` in the agent | [Building a workflow](https://np.openelan.ai/app/docs/guides/workflows) |
+| **A human gate in a graph**, with an apply step that never writes twice | *"Review my pipeline"*: approve or reject the card | `shared/gate.py`, the `approve` → `decide` → `apply` nodes | [Building a workflow](https://np.openelan.ai/app/docs/guides/workflows#pausing-and-resumability) |
+| **Approval tiers**: creates and updates run unattended, deletes always ask | *"Delete Jane Doe"* | `MANIFEST.actions` in the agent | [Approvals](https://np.openelan.ai/app/docs/guides/approvals) |
+| **Google Search grounding**, on the same Gemini key as the agent | *"Research acme.com before my call"* | `workflows/account_research/` | [Building a workflow](https://np.openelan.ai/app/docs/guides/workflows) |
+| **A shared runtime**: the agent and three workflows in one pod group | any of the above: one pod answers all four targets | `groups.crm-core` in `elan.yaml` | [elan.yaml reference](https://np.openelan.ai/app/docs/reference/deploy-contract) |
+| **Evals with simulated actions**: every tool that writes is answered by `environment.json` | `elan eval run crm-assistant` | `evals/crm_assistant/` | [Evals](https://np.openelan.ai/app/docs/guides/evals) |
+| **Testing with no model and no network**: an in-memory AgentDB, and the views drawn in Node | `.venv/bin/python -m pytest -q tests` | `tests/` | [Building an agent](https://np.openelan.ai/app/docs/guides/agents) |
 
 ## The five targets
 
-| Target | What it is | Runs in |
-|---|---|---|
-| **crm-assistant** | the agent, on Gemini Flash: 27 CRM tools, the views, and the three workflows as tasks | the `crm-core` group |
-| **notes-intake** | a workflow: pasted notes or an email thread → proposed companies, contacts, deal updates, an activity and tasks → **approve** → write | the `crm-core` group |
-| **pipeline-review** | a workflow: flags stale and at-risk deals in code, scores them with the model, proposes risk scores and follow-ups → **approve** → write | the `crm-core` group |
-| **account-research** | a workflow: two grounded Google searches in parallel (profile, news) → proposed field changes, talking points and sources → **approve** → write | the `crm-core` group |
-| **crm-views** | an MCP App: ten views. It does no I/O; everything it draws arrives in the call | its own pod (`expose: project`) |
+| Target | What it is | Try asking | Runs in |
+|---|---|---|---|
+| **crm-assistant** | the agent, on Gemini Flash: 27 CRM tools, the views, and the three workflows as tasks | *"Give me an overview"* | the `crm-core` group |
+| **notes-intake** | a workflow: pasted notes or an email thread → proposed companies, contacts, deal updates, an activity and tasks → **approve** → write | paste notes: *"add these to the CRM"* | the `crm-core` group |
+| **pipeline-review** | a workflow: flags stale and at-risk deals in code, scores them with the model, proposes risk scores and follow-ups → **approve** → write | *"Review my pipeline"* | the `crm-core` group |
+| **account-research** | a workflow: two grounded Google searches in parallel (profile, news) → proposed field changes, talking points and sources → **approve** → write | *"Research acme.com"* | the `crm-core` group |
+| **crm-views** | an MCP App: ten views. It does no I/O; everything it draws arrives in the call | *"Show the Acme pilot deal"* | its own pod (`expose: project`) |
 
 ```mermaid
 flowchart LR
