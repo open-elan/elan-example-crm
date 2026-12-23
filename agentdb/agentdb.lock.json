@@ -1,0 +1,2036 @@
+{
+  "api_sha": "",
+  "deployment_id": "dep_4e99571cce034995",
+  "format": 1,
+  "operations_sha": "3cd9c93aa0a651bbcf5e7ac381f57fc03e32e4e97287c230c202bf99af3949cc",
+  "pg_graphql": "",
+  "schema_version": 1,
+  "snapshot": {
+    "enums": [
+      {
+        "name": "activity_type",
+        "type_name": "ActivityType",
+        "values": [
+          "NOTE",
+          "CALL",
+          "EMAIL",
+          "MEETING"
+        ]
+      },
+      {
+        "name": "deal_stage",
+        "type_name": "DealStage",
+        "values": [
+          "LEAD",
+          "QUALIFIED",
+          "PROPOSAL",
+          "NEGOTIATION",
+          "WON",
+          "LOST"
+        ]
+      },
+      {
+        "name": "lifecycle_stage",
+        "type_name": "LifecycleStage",
+        "values": [
+          "LEAD",
+          "PROSPECT",
+          "CUSTOMER",
+          "CHURNED"
+        ]
+      },
+      {
+        "name": "run_status",
+        "type_name": "RunStatus",
+        "values": [
+          "PROPOSED",
+          "APPLIED",
+          "REJECTED",
+          "EMPTY",
+          "FAILED"
+        ]
+      },
+      {
+        "name": "task_priority",
+        "type_name": "TaskPriority",
+        "values": [
+          "LOW",
+          "MEDIUM",
+          "HIGH"
+        ]
+      },
+      {
+        "name": "task_status",
+        "type_name": "TaskStatus",
+        "values": [
+          "OPEN",
+          "DONE",
+          "CANCELLED"
+        ]
+      }
+    ],
+    "extensions": [
+      "vector"
+    ],
+    "format": 1,
+    "search_functions": [
+      {
+        "column": "embedding",
+        "dims": 768,
+        "name": "search_activity_by_embedding",
+        "table": "activity"
+      }
+    ],
+    "tables": [
+      {
+        "columns": [
+          {
+            "default": "gen_random_uuid()",
+            "description": "",
+            "field": "id",
+            "identity": false,
+            "is_list": false,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "userId",
+            "identity": false,
+            "is_list": false,
+            "name": "user_id",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "type",
+            "identity": false,
+            "is_list": false,
+            "name": "type",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ActivityType",
+            "sql_type": "app.\"activity_type\"",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "subject",
+            "identity": false,
+            "is_list": false,
+            "name": "subject",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "body",
+            "identity": false,
+            "is_list": false,
+            "name": "body",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "occurredAt",
+            "identity": false,
+            "is_list": false,
+            "name": "occurred_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "'manual'",
+            "description": "manual, intake or research: who wrote it.",
+            "field": "source",
+            "identity": false,
+            "is_list": false,
+            "name": "source",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "gemini-embedding-001 at 768 dimensions of subject + body; null if embedding failed.",
+            "field": "embedding",
+            "identity": false,
+            "is_list": false,
+            "name": "embedding",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "Vector",
+            "sql_type": "public.vector(768)",
+            "unique": false,
+            "vector_dims": 768,
+            "vector_search": true
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "companyId",
+            "identity": false,
+            "is_list": false,
+            "name": "company_id",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "contactId",
+            "identity": false,
+            "is_list": false,
+            "name": "contact_id",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "dealId",
+            "identity": false,
+            "is_list": false,
+            "name": "deal_id",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "createdAt",
+            "identity": false,
+            "is_list": false,
+            "name": "created_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "updatedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "updated_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          }
+        ],
+        "description": "A note, call, email or meeting, embedded for semantic search.",
+        "foreign_keys": [
+          {
+            "columns": [
+              "company_id"
+            ],
+            "field": "company",
+            "name": "activity_company_id_fkey",
+            "on_delete": "SET_NULL",
+            "ref_columns": [
+              "id"
+            ],
+            "ref_table": "company",
+            "reverse_field": "activities"
+          },
+          {
+            "columns": [
+              "contact_id"
+            ],
+            "field": "contact",
+            "name": "activity_contact_id_fkey",
+            "on_delete": "SET_NULL",
+            "ref_columns": [
+              "id"
+            ],
+            "ref_table": "contact",
+            "reverse_field": "activities"
+          },
+          {
+            "columns": [
+              "deal_id"
+            ],
+            "field": "deal",
+            "name": "activity_deal_id_fkey",
+            "on_delete": "SET_NULL",
+            "ref_columns": [
+              "id"
+            ],
+            "ref_table": "deal",
+            "reverse_field": "activities"
+          }
+        ],
+        "indexes": [
+          {
+            "columns": [
+              "user_id",
+              "occurred_at"
+            ],
+            "name": "activity_user_id_occurred_at_idx",
+            "unique": false
+          }
+        ],
+        "name": "activity",
+        "renamed_from": null,
+        "total_count": false,
+        "type_name": "Activity"
+      },
+      {
+        "columns": [
+          {
+            "default": "gen_random_uuid()",
+            "description": "",
+            "field": "id",
+            "identity": false,
+            "is_list": false,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "The end user who owns this record (the session's user id).",
+            "field": "userId",
+            "identity": false,
+            "is_list": false,
+            "name": "user_id",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "name",
+            "identity": false,
+            "is_list": false,
+            "name": "name",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "Bare domain, lower-case, e.g. acme.com. Unique per user.",
+            "field": "domain",
+            "identity": false,
+            "is_list": false,
+            "name": "domain",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "industry",
+            "identity": false,
+            "is_list": false,
+            "name": "industry",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "Head-count band, e.g. 51-200.",
+            "field": "employeeRange",
+            "identity": false,
+            "is_list": false,
+            "name": "employee_range",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "website",
+            "identity": false,
+            "is_list": false,
+            "name": "website",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "phone",
+            "identity": false,
+            "is_list": false,
+            "name": "phone",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "city",
+            "identity": false,
+            "is_list": false,
+            "name": "city",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "country",
+            "identity": false,
+            "is_list": false,
+            "name": "country",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "description",
+            "identity": false,
+            "is_list": false,
+            "name": "description",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "tags",
+            "identity": false,
+            "is_list": true,
+            "name": "tags",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text[]",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "When account-research last updated this company.",
+            "field": "researchedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "researched_at",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "createdAt",
+            "identity": false,
+            "is_list": false,
+            "name": "created_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "updatedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "updated_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          }
+        ],
+        "description": "An organisation the user sells to.",
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "columns": [
+              "user_id",
+              "name"
+            ],
+            "name": "company_user_id_name_idx",
+            "unique": false
+          },
+          {
+            "columns": [
+              "user_id",
+              "domain"
+            ],
+            "name": "company_user_id_domain_key",
+            "unique": true
+          }
+        ],
+        "name": "company",
+        "renamed_from": null,
+        "total_count": true,
+        "type_name": "Company"
+      },
+      {
+        "columns": [
+          {
+            "default": "gen_random_uuid()",
+            "description": "",
+            "field": "id",
+            "identity": false,
+            "is_list": false,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "userId",
+            "identity": false,
+            "is_list": false,
+            "name": "user_id",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "companyId",
+            "identity": false,
+            "is_list": false,
+            "name": "company_id",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "firstName",
+            "identity": false,
+            "is_list": false,
+            "name": "first_name",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "lastName",
+            "identity": false,
+            "is_list": false,
+            "name": "last_name",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "Lower-case. Unique per user.",
+            "field": "email",
+            "identity": false,
+            "is_list": false,
+            "name": "email",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "phone",
+            "identity": false,
+            "is_list": false,
+            "name": "phone",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "title",
+            "identity": false,
+            "is_list": false,
+            "name": "title",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "'LEAD'::app.\"lifecycle_stage\"",
+            "description": "",
+            "field": "lifecycleStage",
+            "identity": false,
+            "is_list": false,
+            "name": "lifecycle_stage",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "LifecycleStage",
+            "sql_type": "app.\"lifecycle_stage\"",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "Where the contact came from, e.g. referral, website, event.",
+            "field": "source",
+            "identity": false,
+            "is_list": false,
+            "name": "source",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "tags",
+            "identity": false,
+            "is_list": true,
+            "name": "tags",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text[]",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "lastContactedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "last_contacted_at",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "createdAt",
+            "identity": false,
+            "is_list": false,
+            "name": "created_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "updatedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "updated_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          }
+        ],
+        "description": "A person at a company (or on their own).",
+        "foreign_keys": [
+          {
+            "columns": [
+              "company_id"
+            ],
+            "field": "company",
+            "name": "contact_company_id_fkey",
+            "on_delete": "SET_NULL",
+            "ref_columns": [
+              "id"
+            ],
+            "ref_table": "company",
+            "reverse_field": "contacts"
+          }
+        ],
+        "indexes": [
+          {
+            "columns": [
+              "user_id",
+              "email"
+            ],
+            "name": "contact_user_id_email_key",
+            "unique": true
+          },
+          {
+            "columns": [
+              "user_id",
+              "last_name"
+            ],
+            "name": "contact_user_id_last_name_idx",
+            "unique": false
+          }
+        ],
+        "name": "contact",
+        "renamed_from": null,
+        "total_count": true,
+        "type_name": "Contact"
+      },
+      {
+        "columns": [
+          {
+            "default": "gen_random_uuid()",
+            "description": "",
+            "field": "id",
+            "identity": false,
+            "is_list": false,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "userId",
+            "identity": false,
+            "is_list": false,
+            "name": "user_id",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "name",
+            "identity": false,
+            "is_list": false,
+            "name": "name",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "'LEAD'::app.\"deal_stage\"",
+            "description": "",
+            "field": "stage",
+            "identity": false,
+            "is_list": false,
+            "name": "stage",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DealStage",
+            "sql_type": "app.\"deal_stage\"",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "'0'::numeric",
+            "description": "Kept equal to the sum of the line items whenever they change.",
+            "field": "amount",
+            "identity": false,
+            "is_list": false,
+            "name": "amount",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "Decimal",
+            "sql_type": "numeric",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "'USD'",
+            "description": "",
+            "field": "currency",
+            "identity": false,
+            "is_list": false,
+            "name": "currency",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "expectedCloseDate",
+            "identity": false,
+            "is_list": false,
+            "name": "expected_close_date",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "Date",
+            "sql_type": "date",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "Set when the deal moves to WON or LOST.",
+            "field": "closedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "closed_at",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "lostReason",
+            "identity": false,
+            "is_list": false,
+            "name": "lost_reason",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "0-100, written by pipeline-review.",
+            "field": "riskScore",
+            "identity": false,
+            "is_list": false,
+            "name": "risk_score",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "Int",
+            "sql_type": "integer",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "riskNote",
+            "identity": false,
+            "is_list": false,
+            "name": "risk_note",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "tags",
+            "identity": false,
+            "is_list": true,
+            "name": "tags",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text[]",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "companyId",
+            "identity": false,
+            "is_list": false,
+            "name": "company_id",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "primaryContactId",
+            "identity": false,
+            "is_list": false,
+            "name": "primary_contact_id",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "createdAt",
+            "identity": false,
+            "is_list": false,
+            "name": "created_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "updatedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "updated_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          }
+        ],
+        "description": "An opportunity moving through the pipeline.",
+        "foreign_keys": [
+          {
+            "columns": [
+              "company_id"
+            ],
+            "field": "company",
+            "name": "deal_company_id_fkey",
+            "on_delete": "SET_NULL",
+            "ref_columns": [
+              "id"
+            ],
+            "ref_table": "company",
+            "reverse_field": "deals"
+          },
+          {
+            "columns": [
+              "primary_contact_id"
+            ],
+            "field": "primaryContact",
+            "name": "deal_primary_contact_id_fkey",
+            "on_delete": "SET_NULL",
+            "ref_columns": [
+              "id"
+            ],
+            "ref_table": "contact",
+            "reverse_field": "deals"
+          }
+        ],
+        "indexes": [
+          {
+            "columns": [
+              "user_id",
+              "stage"
+            ],
+            "name": "deal_user_id_stage_idx",
+            "unique": false
+          }
+        ],
+        "name": "deal",
+        "renamed_from": null,
+        "total_count": true,
+        "type_name": "Deal"
+      },
+      {
+        "columns": [
+          {
+            "default": "gen_random_uuid()",
+            "description": "",
+            "field": "id",
+            "identity": false,
+            "is_list": false,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "userId",
+            "identity": false,
+            "is_list": false,
+            "name": "user_id",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "dealId",
+            "identity": false,
+            "is_list": false,
+            "name": "deal_id",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "productId",
+            "identity": false,
+            "is_list": false,
+            "name": "product_id",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "1",
+            "description": "",
+            "field": "quantity",
+            "identity": false,
+            "is_list": false,
+            "name": "quantity",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "Int",
+            "sql_type": "integer",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "The product's price when it was added; later price changes do not touch it.",
+            "field": "unitPrice",
+            "identity": false,
+            "is_list": false,
+            "name": "unit_price",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "Decimal",
+            "sql_type": "numeric",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "0.0",
+            "description": "",
+            "field": "discountPct",
+            "identity": false,
+            "is_list": false,
+            "name": "discount_pct",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "Float",
+            "sql_type": "double precision",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "createdAt",
+            "identity": false,
+            "is_list": false,
+            "name": "created_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "updatedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "updated_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          }
+        ],
+        "description": "One product on one deal.",
+        "foreign_keys": [
+          {
+            "columns": [
+              "deal_id"
+            ],
+            "field": "deal",
+            "name": "deal_line_item_deal_id_fkey",
+            "on_delete": "CASCADE",
+            "ref_columns": [
+              "id"
+            ],
+            "ref_table": "deal",
+            "reverse_field": "lineItems"
+          },
+          {
+            "columns": [
+              "product_id"
+            ],
+            "field": "product",
+            "name": "deal_line_item_product_id_fkey",
+            "on_delete": "RESTRICT",
+            "ref_columns": [
+              "id"
+            ],
+            "ref_table": "product",
+            "reverse_field": "lineItems"
+          }
+        ],
+        "indexes": [
+          {
+            "columns": [
+              "user_id",
+              "deal_id"
+            ],
+            "name": "deal_line_item_user_id_deal_id_idx",
+            "unique": false
+          }
+        ],
+        "name": "deal_line_item",
+        "renamed_from": null,
+        "total_count": false,
+        "type_name": "DealLineItem"
+      },
+      {
+        "columns": [
+          {
+            "default": "gen_random_uuid()",
+            "description": "",
+            "field": "id",
+            "identity": false,
+            "is_list": false,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "userId",
+            "identity": false,
+            "is_list": false,
+            "name": "user_id",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "name",
+            "identity": false,
+            "is_list": false,
+            "name": "name",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "sku",
+            "identity": false,
+            "is_list": false,
+            "name": "sku",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "unitPrice",
+            "identity": false,
+            "is_list": false,
+            "name": "unit_price",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "Decimal",
+            "sql_type": "numeric",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "'USD'",
+            "description": "",
+            "field": "currency",
+            "identity": false,
+            "is_list": false,
+            "name": "currency",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "description",
+            "identity": false,
+            "is_list": false,
+            "name": "description",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "true",
+            "description": "",
+            "field": "active",
+            "identity": false,
+            "is_list": false,
+            "name": "active",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "Boolean",
+            "sql_type": "boolean",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "createdAt",
+            "identity": false,
+            "is_list": false,
+            "name": "created_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "updatedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "updated_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          }
+        ],
+        "description": "Something the user sells.",
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "columns": [
+              "user_id",
+              "sku"
+            ],
+            "name": "product_user_id_sku_key",
+            "unique": true
+          }
+        ],
+        "name": "product",
+        "renamed_from": null,
+        "total_count": false,
+        "type_name": "Product"
+      },
+      {
+        "columns": [
+          {
+            "default": "gen_random_uuid()",
+            "description": "",
+            "field": "id",
+            "identity": false,
+            "is_list": false,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "userId",
+            "identity": false,
+            "is_list": false,
+            "name": "user_id",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "title",
+            "identity": false,
+            "is_list": false,
+            "name": "title",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "notes",
+            "identity": false,
+            "is_list": false,
+            "name": "notes",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "dueAt",
+            "identity": false,
+            "is_list": false,
+            "name": "due_at",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "'OPEN'::app.\"task_status\"",
+            "description": "",
+            "field": "status",
+            "identity": false,
+            "is_list": false,
+            "name": "status",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "TaskStatus",
+            "sql_type": "app.\"task_status\"",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "'MEDIUM'::app.\"task_priority\"",
+            "description": "",
+            "field": "priority",
+            "identity": false,
+            "is_list": false,
+            "name": "priority",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "TaskPriority",
+            "sql_type": "app.\"task_priority\"",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "completedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "completed_at",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "'manual'",
+            "description": "manual, intake or review: who wrote it.",
+            "field": "source",
+            "identity": false,
+            "is_list": false,
+            "name": "source",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "companyId",
+            "identity": false,
+            "is_list": false,
+            "name": "company_id",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "contactId",
+            "identity": false,
+            "is_list": false,
+            "name": "contact_id",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "dealId",
+            "identity": false,
+            "is_list": false,
+            "name": "deal_id",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "createdAt",
+            "identity": false,
+            "is_list": false,
+            "name": "created_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "updatedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "updated_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          }
+        ],
+        "description": "A follow-up the user has to do.",
+        "foreign_keys": [
+          {
+            "columns": [
+              "company_id"
+            ],
+            "field": "company",
+            "name": "task_company_id_fkey",
+            "on_delete": "SET_NULL",
+            "ref_columns": [
+              "id"
+            ],
+            "ref_table": "company",
+            "reverse_field": "tasks"
+          },
+          {
+            "columns": [
+              "contact_id"
+            ],
+            "field": "contact",
+            "name": "task_contact_id_fkey",
+            "on_delete": "SET_NULL",
+            "ref_columns": [
+              "id"
+            ],
+            "ref_table": "contact",
+            "reverse_field": "tasks"
+          },
+          {
+            "columns": [
+              "deal_id"
+            ],
+            "field": "deal",
+            "name": "task_deal_id_fkey",
+            "on_delete": "SET_NULL",
+            "ref_columns": [
+              "id"
+            ],
+            "ref_table": "deal",
+            "reverse_field": "tasks"
+          }
+        ],
+        "indexes": [
+          {
+            "columns": [
+              "user_id",
+              "status",
+              "due_at"
+            ],
+            "name": "task_user_id_status_due_at_idx",
+            "unique": false
+          }
+        ],
+        "name": "task",
+        "renamed_from": null,
+        "total_count": true,
+        "type_name": "Task"
+      },
+      {
+        "columns": [
+          {
+            "default": "gen_random_uuid()",
+            "description": "",
+            "field": "id",
+            "identity": false,
+            "is_list": false,
+            "name": "id",
+            "nullable": false,
+            "primary_key": true,
+            "renamed_from": null,
+            "scalar": "ID",
+            "sql_type": "uuid",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "userId",
+            "identity": false,
+            "is_list": false,
+            "name": "user_id",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "notes-intake, pipeline-review or account-research.",
+            "field": "workflow",
+            "identity": false,
+            "is_list": false,
+            "name": "workflow",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "invocationId",
+            "identity": false,
+            "is_list": false,
+            "name": "invocation_id",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "String",
+            "sql_type": "text",
+            "unique": true,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "'PROPOSED'::app.\"run_status\"",
+            "description": "",
+            "field": "status",
+            "identity": false,
+            "is_list": false,
+            "name": "status",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "RunStatus",
+            "sql_type": "app.\"run_status\"",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "input",
+            "identity": false,
+            "is_list": false,
+            "name": "input",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "JSON",
+            "sql_type": "jsonb",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "proposal",
+            "identity": false,
+            "is_list": false,
+            "name": "proposal",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "JSON",
+            "sql_type": "jsonb",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": null,
+            "description": "",
+            "field": "result",
+            "identity": false,
+            "is_list": false,
+            "name": "result",
+            "nullable": true,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "JSON",
+            "sql_type": "jsonb",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "createdAt",
+            "identity": false,
+            "is_list": false,
+            "name": "created_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          },
+          {
+            "default": "now()",
+            "description": "",
+            "field": "updatedAt",
+            "identity": false,
+            "is_list": false,
+            "name": "updated_at",
+            "nullable": false,
+            "primary_key": false,
+            "renamed_from": null,
+            "scalar": "DateTime",
+            "sql_type": "timestamptz",
+            "unique": false,
+            "vector_dims": null,
+            "vector_search": false
+          }
+        ],
+        "description": "One run of a workflow: its proposal, the decision, and what it wrote. Also the\nguard that stops a replayed resume from applying the same changes twice.",
+        "foreign_keys": [],
+        "indexes": [
+          {
+            "columns": [
+              "invocation_id"
+            ],
+            "name": "workflow_run_invocation_id_key",
+            "unique": true
+          },
+          {
+            "columns": [
+              "user_id",
+              "workflow",
+              "created_at"
+            ],
+            "name": "workflow_run_user_id_workflow_created_at_idx",
+            "unique": false
+          }
+        ],
+        "name": "workflow_run",
+        "renamed_from": null,
+        "total_count": false,
+        "type_name": "WorkflowRun"
+      }
+    ]
+  }
+}
