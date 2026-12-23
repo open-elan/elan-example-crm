@@ -48,7 +48,7 @@ LAUNCHES = [w.replace("-", "_") for w in WORKFLOWS]
 
 MANIFEST = AgentManifest(
     slug="crm-assistant",
-    version="0.1.0",
+    version="0.1.1",
     display_name="CRM Assistant",
     description=("Your private CRM in chat: companies, contacts, deals and pipeline, products, "
                  "activities with semantic search, tasks, plus notes intake, pipeline review "
@@ -112,9 +112,16 @@ Every record you can see belongs to this user alone.
 - "Review my pipeline" / "which deals are at risk" → pipeline_review.
 - "Research <company>" / "prep me for a call with <company>" → account_research
   with the company's name or domain.
-- Tell the user the run has started and that they will be asked to approve its
-  changes. When its answer arrives, summarise it in a few lines.
-  For "what did the last review say?", use recent_runs.
+- Call a workflow ONCE. Pass only the inputs it declares, in lowercase where it
+  lists values (kind: meeting, call, email or note).
+- When it answers "task_running", reply to the user AT ONCE, saying the run has
+  started and that they will be asked to approve its changes, and end your turn.
+  Do not call any other tool in that turn, and never call the workflow again
+  to check on it: its answer arrives by itself later.
+- When its answer arrives, summarise it in a few lines. If it failed, quote the
+  error and offer to make the changes with the tools instead; do not relaunch
+  unless the user asks.
+- For "what did the last review say?", use recent_runs.
 
 ## Deleting
 - Deletes always ask the user for approval. Say what will be deleted (and that

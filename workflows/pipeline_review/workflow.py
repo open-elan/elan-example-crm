@@ -36,7 +36,7 @@ PARALLEL = 3
 
 MANIFEST = WorkflowManifest(
     slug="pipeline-review",
-    version="0.1.0",
+    version="0.1.1",
     display_name="Pipeline Review",
     description=("Reviews your open deals: flags stale, overdue and next-step-less deals, scores "
                  "each one's risk, and proposes risk scores and follow-up tasks to save, after "
@@ -74,7 +74,11 @@ it is due (1-14). Use only the facts given. Return every deal by its id.
 
 async def load(ctx, node_input: Any, stale_days: int = 14) -> Event:
     user = crmdb.user_of(ctx)
-    days = max(1, min(int(stale_days or 14), 365))
+    given, _ = crmdb.launch_inputs(node_input, stale_days=stale_days)
+    try:
+        days = max(1, min(int(given["stale_days"] or 14), 365))
+    except (TypeError, ValueError):
+        days = 14
     data = await crmdb.call("open_deals_for_review", user_id=user, stages=OPEN_STAGES, first=200)
     deals = crmdb.nodes(data, "dealCollection")
     if not deals:

@@ -27,3 +27,11 @@ def test_copy_matches_shared_source(name: str, target: str) -> None:
     assert copy.read_text() == sync.expected(name), (
         f"{target}/{name} differs from shared/{name}: edit shared/, then run "
         "`python scripts/sync_shared.py`")
+
+
+def test_launch_inputs_prefers_the_document_and_keeps_state_defaults():
+    import shared.crmdb as c
+    assert c.launch_inputs('{"a": "doc"}', a="state", b="kept") == ({"a": "doc", "b": "kept"}, "")
+    assert c.launch_inputs({"a": ""}, a="state") == ({"a": "state"}, "")
+    assert c.launch_inputs("plain text", a="state") == ({"a": "state"}, "plain text")
+    assert c.launch_inputs(None, a=1) == ({"a": 1}, "")

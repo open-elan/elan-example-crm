@@ -15,6 +15,7 @@ and tools import helpers from here.
 """
 
 import functools
+import json
 import logging
 import os
 from collections.abc import Awaitable, Callable, Iterable
@@ -276,6 +277,30 @@ async def write_activity(user: str, *, type: str, subject: str, body: str = "",
                    set={"lastContactedAt": at, "updatedAt": now()})
     return {**(created[0] if created else row), "searchable": vector is not None}
 
+
+
+# ── workflow launch inputs ──
+
+def launch_inputs(node_input: Any, **from_state: Any) -> tuple[dict[str, Any], str]:
+    """A workflow's declared inputs, however it was launched.
+
+    Launched as a task by the agent, the arguments arrive as ONE JSON document in
+    the first node's node_input. Launched from the console form, they are in
+    session state, which the node receives as keyword arguments (`from_state`,
+    with their defaults). The document wins for any key it carries. The second
+    value is free text sent instead of either, or "".
+    """
+    doc: Any = node_input
+    if isinstance(node_input, str):
+        try:
+            doc = json.loads(node_input)
+        except ValueError:
+            doc = None
+    if isinstance(doc, dict):
+        return {k: doc.get(k, v) if doc.get(k) not in (None, "") else v
+                for k, v in from_state.items()}, ""
+    text = node_input.strip() if isinstance(node_input, str) else ""
+    return dict(from_state), text
 
 # ── workflow runs: the record of each run, and the guard against applying twice ──
 

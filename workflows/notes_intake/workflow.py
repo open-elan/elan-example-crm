@@ -19,7 +19,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from agentkit_core.manifest import Billing, InputOption, Limits, WorkflowInput, WorkflowManifest
+from agentkit_core.manifest import Billing, Limits, WorkflowInput, WorkflowManifest
 from google.adk.events.event import Event
 from google.adk.workflow import DEFAULT_ROUTE, START, FunctionNode, Workflow
 
@@ -29,10 +29,11 @@ from .match import build_proposal, has_changes
 WORKFLOW = "notes-intake"
 OPEN_STAGES = ["LEAD", "QUALIFIED", "PROPOSAL", "NEGOTIATION"]
 MAX_NOTES = 20000
+KINDS = ("meeting", "call", "email", "note")
 
 MANIFEST = WorkflowManifest(
     slug="notes-intake",
-    version="0.1.0",
+    version="0.1.1",
     display_name="Notes Intake",
     description=("Turns pasted meeting notes, a call summary or an email thread into CRM "
                  "changes: new or updated companies, contacts and deals, the activity, and "
@@ -44,11 +45,10 @@ MANIFEST = WorkflowManifest(
     inputs=[
         WorkflowInput(name="notes", label="Notes, call summary or email thread", type="text",
                       help="Paste it as it is. Names, companies, amounts, dates and next steps are picked out."),
-        WorkflowInput(name="kind", label="What it is", type="enum", required=False, default="meeting",
-                      options=[InputOption(value="meeting", label="Meeting"),
-                               InputOption(value="call", label="Call"),
-                               InputOption(value="email", label="Email"),
-                               InputOption(value="note", label="Note")]),
+        # A string, not an enum: the platform matches an enum's values exactly, and a
+        # model launching this as a task writes MEETING as readily as meeting.
+        WorkflowInput(name="kind", label="What it is", type="string", required=False, default="meeting",
+                      help="meeting, call, email or note (any case)."),
         WorkflowInput(name="occurred_at", label="When it happened", type="date", required=False,
                       default="", help="Leave blank for today."),
     ],
@@ -102,9 +102,11 @@ async def prepare(ctx, node_input: Any, notes: str = "", kind: str = "meeting",
                   occurred_at: str = "") -> dict[str, Any]:
     """Normalise the launch inputs (or free text sent instead of the form)."""
     crmdb.user_of(ctx)   # no signed-in user: refuse before any model call
-    text = (notes or (node_input if isinstance(node_input, str) else "") or "").strip()
-    return {"notes": text[:MAX_NOTES], "kind": (kind or "meeting").lower(),
-            "occurred_at": crmdb.when(occurred_at) if occurred_at else ""}
+    given, free_text = crmdb.launch_inputs(node_input, notes=notes, kind=kind, occurred_at=occurred_at)
+    text = (str(given["notes"] or "") or free_text).strip()
+    kind = str(given["kind"] or "meeting").strip().lower()
+    return {"notes": text[:MAX_NOTES], "kind": kind if kind in KINDS else "meeting",
+            "occurred_at": crmdb.when(given["occurred_at"]) if given["occurred_at"] else ""}
 
 
 async def extract(ctx, node_input: dict[str, Any]) -> dict[str, Any]:

@@ -102,3 +102,11 @@ async def test_reject_keeps_the_digest_and_writes_nothing(db, model):
     out = await run_node(wf.rejected, c, decision(False))
     assert out["status"] == "rejected" and out["digest"][0]["deal"] == "Quiet"
     assert db.t["Deal"][d["id"]].get("riskScore") is None and db.rows("Task") == []
+
+
+async def test_a_task_launch_reads_stale_days_from_the_json_document(db, model):
+    db.seed("Deal", userId="alice", name="Quiet", stage="LEAD")
+    _, out = route_of(await run_node(wf.load, ctx("alice"), '{"stale_days": 30}'))
+    assert out["stale_days"] == 30
+    _, bad = route_of(await run_node(wf.load, ctx("alice"), '{"stale_days": "soon"}'))
+    assert bad["stale_days"] == 14

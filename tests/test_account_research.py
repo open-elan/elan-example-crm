@@ -96,3 +96,9 @@ async def test_reject_keeps_the_brief_and_writes_nothing(db, model):
     out = await run_node(wf.rejected, c, decision(False))
     assert out["status"] == "rejected" and out["talkingPoints"]
     assert db.rows("Company") == [] and db.rows("Activity") == []
+
+
+async def test_a_task_launch_researches_the_company_not_the_json(db, model):
+    acme = db.seed("Company", userId="alice", name="Acme", domain="acme.com")
+    route, out = route_of(await run_node(wf.resolve, ctx("alice"), '{"company": "acme.com"}'))
+    assert route == "RESEARCH" and out["company"]["id"] == acme["id"]

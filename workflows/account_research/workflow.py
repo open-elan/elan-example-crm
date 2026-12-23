@@ -40,7 +40,7 @@ WORKFLOW = "account-research"
 
 MANIFEST = WorkflowManifest(
     slug="account-research",
-    version="0.1.0",
+    version="0.1.1",
     display_name="Account Research",
     description=("Researches one company with Google Search: profile, recent news and buying "
                  "signals. Proposes updates to the company record and logs a call brief with "
@@ -60,7 +60,8 @@ async def resolve(ctx, node_input: Any, company: str = "") -> Event:
     """Which of the user's companies this is: exact domain, then exact name, then
     a single partial match. Several partial matches are refused, not guessed."""
     user = crmdb.user_of(ctx)
-    query = (company or (node_input if isinstance(node_input, str) else "") or "").strip()
+    given, free_text = crmdb.launch_inputs(node_input, company=company)
+    query = (str(given["company"] or "") or free_text).strip()
     if not query:
         return Event(route=["AMBIGUOUS"], output={"query": "", "candidates": [],
                                                   "reason": "say which company to research"})

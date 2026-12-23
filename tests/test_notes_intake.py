@@ -126,3 +126,26 @@ async def test_approval_reads_the_proposal_of_the_same_user_only(db, model):
     await _propose(model, db, user="alice", inv="inv-1")
     out = await run_node(wf.apply, ctx("bob", "inv-1"), decision(True))
     assert out["written"] == [] and db.rows("Company") == []      # bob has no such run: nothing applies
+
+
+async def test_a_task_launch_reads_its_arguments_from_the_json_document(db, model):
+    # How the platform delivers a task launched by the agent: one JSON document as
+    # node_input, with the model's own casing; state holds only the defaults.
+    doc = '{"notes": "Met Jane at Acme", "kind": "MEETING", "occurred_at": "2026-12-20"}'
+    out = await run_node(wf.prepare, ctx(), doc)
+    assert out["notes"] == "Met Jane at Acme" and out["kind"] == "meeting"
+    assert out["occurred_at"].startswith("2026-12-20")
+
+
+async def test_form_inputs_free_text_and_unknown_kinds(db, model):
+    form = await run_node(wf.prepare, ctx(), None, notes="From the form", kind="Call", occurred_at="")
+    assert (form["notes"], form["kind"], form["occurred_at"]) == ("From the form", "call", "")
+    free = await run_node(wf.prepare, ctx(), "  just some pasted text  ")
+    assert free["notes"] == "just some pasted text" and free["kind"] == "meeting"
+    odd = await run_node(wf.prepare, ctx(), '{"notes": "x", "kind": "webinar"}')
+    assert odd["kind"] == "meeting"
+
+
+def test_kind_is_not_an_enum_the_platform_would_refuse():
+    kind = next(i for i in wf.MANIFEST.inputs if i.name == "kind")
+    assert kind.type == "string"
