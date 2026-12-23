@@ -105,8 +105,20 @@ elan eval runs <slug>           # its runs on the platform, newest first (free)
 - **Declare every new tool that writes** in the agent's `WRITES` list
   (ceiling `t2`). Every new tool that deletes goes in `DELETES` (ceiling `t1`).
   Then simulate it in `evals/crm_assistant/environment.json`.
+- **A view has three parts.** It needs:
+  - a tool in `mcp_servers/crm_views/server.py`, whose data arguments default to empty
+  - a render function in its one HTML document, built with `textContent` only
+  - a filler in `agents/crm_assistant/callbacks.py`, plus its name in `VIEW_TOOLS`
+
+  A button only sends a sentence through `ui/message`. When the markup changes,
+  move every view URI to a new `-vN` and bump the server's version.
+- **Workflow inputs come in two shapes.** Read them with `crmdb.launch_inputs(node_input, ...)`:
+  a task launch sends them as JSON in `node_input`, a form launch puts them in state.
+  Don't declare an enum input the model must spell exactly; take a string and
+  normalise it in code.
 - **Tests:** `.venv/bin/python -m pytest -q tests`, with no model and no network.
-  The views test needs FastMCP; README has the command.
+  `tests/test_view_rendering.py` draws every view in Node.
+  `tests/test_views.py` needs FastMCP; the README has the command.
 
 ## Evals
 

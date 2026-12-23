@@ -7,6 +7,9 @@
 apiVersion: elan.dev/v1
 kind: Project
 
+# YOURS, ALL THREE, in a copy of this example. `elan whoami` prints your
+# tenant; `elan projects create` makes the project; source.repo is your copy.
+# A deploy whose file names another tenant is refused before anything is built.
 tenant: rsl
 project: crm
 
@@ -15,7 +18,7 @@ source:
   # REWRITTEN BY `elan deploy`, which resolves your branch to a commit and puts
   # the sha here before submitting — so a deployment is reproducible from this
   # file alone. All zeroes until the first deploy.
-  ref: "d959c7e8b0ea7f4532948f7ddbe1f68483b8f44a"
+  ref: "eec0349669ed321d88450200fd8f6819e191c8e3"
   # Must contain agents/<name>/agent.py and workflows/<name>/workflow.py.
   targetsRoot: .
   runtime: python3.12

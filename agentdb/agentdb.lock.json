@@ -1,10 +1,10 @@
 {
   "api_sha": "",
-  "deployment_id": "dep_4e99571cce034995",
+  "deployment_id": "dep_f332ec2b5c714c35",
   "format": 1,
-  "operations_sha": "3cd9c93aa0a651bbcf5e7ac381f57fc03e32e4e97287c230c202bf99af3949cc",
+  "operations_sha": "d157ec7a1c3576c8f6c8c35db0fa86757fe851436c35ded2ed1ef1400bfddfbc",
   "pg_graphql": "",
-  "schema_version": 1,
+  "schema_version": 2,
   "snapshot": {
     "enums": [
       {
