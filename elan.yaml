@@ -18,7 +18,7 @@ source:
   # REWRITTEN BY `elan deploy`, which resolves your branch to a commit and puts
   # the sha here before submitting — so a deployment is reproducible from this
   # file alone. All zeroes until the first deploy.
-  ref: "eec0349669ed321d88450200fd8f6819e191c8e3"
+  ref: "6bf02f7a282f1f6ac55eb1f069ff0985c5e7b000"
   # Must contain agents/<name>/agent.py and workflows/<name>/workflow.py.
   targetsRoot: .
   runtime: python3.12
