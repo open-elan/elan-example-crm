@@ -6,7 +6,9 @@ what will be written and the same notes always propose the same changes.
 
     companies  domain exact, then normalised name exact, else create
     contacts   email exact, then normalised full name exact, else create
-    deals      normalised name exact among OPEN deals, else create
+    deals      among OPEN deals: name exact, ignoring company suffixes anywhere
+               ("Acme Co pilot" = "Acme pilot"); else, within the same existing
+               company, the ONE deal whose words contain the other's; else create
     activity   always one: the notes themselves, summarised
     tasks      always created
 
@@ -39,6 +41,11 @@ def norm_person(first: str | None, last: str | None) -> str:
 
 def norm(text: str | None) -> str:
     return " ".join(re.sub(r"[^a-z0-9 ]+", " ", (text or "").lower()).split())
+
+
+def norm_deal(name: str | None) -> str:
+    """A deal name with company suffixes dropped wherever they are."""
+    return " ".join(w for w in norm(name).split() if w not in SUFFIXES)
 
 
 def domain_of(value: str | None) -> str | None:
@@ -77,7 +84,18 @@ class Index:
         self.by_email = {p["email"].lower(): p for p in context.get("contacts", []) if p.get("email")}
         self.by_person = {norm_person(p.get("firstName"), p.get("lastName")): p
                           for p in context.get("contacts", [])}
-        self.by_deal = {norm(d["name"]): d for d in context.get("deals", [])}
+        self.deals = list(context.get("deals", []))
+        self.by_deal = {norm_deal(d["name"]): d for d in self.deals}
+
+    def deal(self, name: str, company_id: str | None) -> dict[str, Any] | None:
+        """The open deal a name refers to, or None. Never a guess between two."""
+        found = self.by_deal.get(norm_deal(name))
+        if found or not company_id:
+            return found
+        words = set(norm_deal(name).split())
+        close = [d for d in self.deals if d.get("companyId") == company_id
+                 and words and ((w := set(norm_deal(d["name"]).split())) <= words or words <= w)]
+        return close[0] if len(close) == 1 else None
 
 
 def build_proposal(extracted: dict[str, Any] | None, context: dict[str, list[dict[str, Any]]], *,
@@ -96,6 +114,9 @@ def build_proposal(extracted: dict[str, Any] | None, context: dict[str, list[dic
 
     def contact_for(name: str | None) -> str | None:
         return contact_ref.get(norm(name)) if name else None
+
+    def existing_company_id(ref: str | None) -> str | None:
+        return next((c.get("id") for c in proposal["companies"] if c["ref"] == ref), None)
 
     def deal_for(name: str | None) -> str | None:
         return deal_ref.get(norm(name)) if name else None
@@ -165,7 +186,7 @@ def build_proposal(extracted: dict[str, Any] | None, context: dict[str, list[dic
                                     "currency": (d.get("currency") or "").strip().upper() or None,
                                     "expectedCloseDate": iso_date(d.get("expected_close_date"))
                                     }.items() if v}
-        found = idx.by_deal.get(key)
+        found = idx.deal(name, existing_company_id(company_for(d.get("company"))))
         if found:
             changes = dict(values)
             if stage and stage != found.get("stage"):

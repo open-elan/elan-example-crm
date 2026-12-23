@@ -149,3 +149,38 @@ async def test_form_inputs_free_text_and_unknown_kinds(db, model):
 def test_kind_is_not_an_enum_the_platform_would_refuse():
     kind = next(i for i in wf.MANIFEST.inputs if i.name == "kind")
     assert kind.type == "string"
+
+
+def test_a_deal_named_with_the_company_suffix_is_the_existing_deal():
+    # Seen live: the model wrote "Acme Test Co pilot" for the existing "Acme Test pilot".
+    context = {"companies": [{"id": "c-1", "name": "Acme Test Co", "domain": "acme-test.example"}],
+               "contacts": [], "deals": [{"id": "d-1", "name": "Acme Test pilot", "stage": "LEAD",
+                                          "companyId": "c-1"}]}
+    extracted = {"companies": [{"name": "Acme Test Co"}],
+                 "deals": [{"name": "Acme Test Co pilot", "company": "Acme Test Co",
+                            "expected_close_date": "2027-01-31"}]}
+    deal = match.build_proposal(extracted, context, kind="meeting", occurred_at="", notes="x")["deals"][0]
+    assert (deal["action"], deal["id"]) == ("update", "d-1")
+
+
+def test_a_partial_deal_name_matches_only_one_deal_of_the_same_company():
+    deals = [{"id": "d-1", "name": "Pilot", "stage": "LEAD", "companyId": "c-1"},
+             {"id": "d-2", "name": "Globex pilot", "stage": "LEAD", "companyId": "c-2"}]
+    context = {"companies": [{"id": "c-1", "name": "Acme"}, {"id": "c-2", "name": "Globex"}],
+               "contacts": [], "deals": deals}
+    one = {"companies": [{"name": "Acme"}], "deals": [{"name": "Pilot extension", "company": "Acme"}]}
+    assert match.build_proposal(one, context, kind="note", occurred_at="", notes="x")["deals"][0]["id"] == "d-1"
+    two = {**context, "deals": deals + [{"id": "d-3", "name": "Pilot phase 2", "stage": "LEAD", "companyId": "c-1"}]}
+    got = match.build_proposal({"companies": [{"name": "Acme"}],
+                                "deals": [{"name": "Pilot", "company": "Acme"}]}, two,
+                               kind="note", occurred_at="", notes="x")["deals"][0]
+    assert got["id"] == "d-1"                       # exact name still wins outright
+    vague = match.build_proposal({"companies": [{"name": "Acme"}],
+                                  "deals": [{"name": "Acme pilot phase 2 extension", "company": "Acme"}]},
+                                 {**two, "deals": deals + [{"id": "d-4", "name": "Pilot phase", "stage": "LEAD",
+                                                            "companyId": "c-1"}]},
+                                 kind="note", occurred_at="", notes="x")["deals"][0]
+    assert vague["action"] == "create"              # two candidates: never a guess
+    other = match.build_proposal({"deals": [{"name": "Pilot extension", "company": "Globex"}]},
+                                 context, kind="note", occurred_at="", notes="x")["deals"][0]
+    assert other["action"] == "create"              # no existing company named in the notes: no fuzzy match

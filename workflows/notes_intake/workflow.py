@@ -33,7 +33,7 @@ KINDS = ("meeting", "call", "email", "note")
 
 MANIFEST = WorkflowManifest(
     slug="notes-intake",
-    version="0.1.1",
+    version="0.1.2",
     display_name="Notes Intake",
     description=("Turns pasted meeting notes, a call summary or an email thread into CRM "
                  "changes: new or updated companies, contacts and deals, the activity, and "
