@@ -110,3 +110,36 @@ async def test_a_task_launch_reads_stale_days_from_the_json_document(db, model):
     assert out["stale_days"] == 30
     _, bad = route_of(await run_node(wf.load, ctx("alice"), '{"stale_days": "soon"}'))
     assert bad["stale_days"] == 14
+
+
+async def _scored(db, model, c):
+    db.seed("Deal", userId="alice", name="Quiet", stage="LEAD")
+    model.json_reply = _scores
+    _, loaded = route_of(await run_node(wf.load, c, None, stale_days=14))
+    return await run_node(wf.score, c, await run_node(wf.flag_deals, c, loaded))
+
+
+async def test_a_scheduled_review_was_approved_on_its_card_and_writes(db, model, run_source):
+    run_source.schedule = {"id": "sch_1", "title": "Weekly pipeline review",
+                           "target": "pipeline-review", "unattended_tools": []}
+    c = ctx("alice", "rev-s1")
+    items = await run_node(wf.approve, c, await _scored(db, model, c))
+    assert len(items) == 1 and items[0]["approved"] is True and items[0]["decided_by"] == "schedule"
+    assert "Weekly pipeline review" in items[0]["note"]
+    result = await run_node(wf.apply, c, route_of(wf.gate.decide(items[0]))[1])
+    assert result["status"] == "applied" and [t["source"] for t in db.rows("Task", "alice")] == ["review"]
+    assert db.rows("WorkflowRun", "alice")[0]["status"] == "APPLIED"
+
+
+async def test_a_session_merely_named_sched_still_asks(db, model, run_source):
+    """Only rt-service's run details make a run scheduled; a session id proves nothing."""
+    c = ctx("alice", "rev-s2")
+    c.session_id = "sched-made-up"
+    paused(await run_node(wf.approve, c, await _scored(db, model, c)))
+    assert db.rows("Task") == []
+
+
+async def test_a_schedule_for_another_target_does_not_approve_this_one(db, model, run_source):
+    run_source.schedule = {"id": "sch_2", "title": "Research Acme", "target": "account-research"}
+    c = ctx("alice", "rev-s3")
+    paused(await run_node(wf.approve, c, await _scored(db, model, c)))

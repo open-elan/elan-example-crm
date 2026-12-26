@@ -12,8 +12,10 @@ The digest is the answer either way; approval decides only whether the risk
 scores are saved on the deals and the follow-up tasks are created. Every read
 and write is the session user's own.
 
-There is no schedule on Elan: run it from crm-assistant ("review my pipeline")
-or from the console's launch form.
+Run it from crm-assistant ("review my pipeline"), from the console's launch
+form, or on a schedule: crm-assistant can schedule it with Elan Agent Tasks
+("review my pipeline every Monday at 9"). A scheduled run was approved on the
+schedule's card, so it saves its scores and tasks without pausing (gate.scheduled).
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ PARALLEL = 3
 
 MANIFEST = WorkflowManifest(
     slug="pipeline-review",
-    version="0.1.2",
+    version="0.1.3",
     display_name="Pipeline Review",
     description=("Reviews your open deals: flags stale, overdue and next-step-less deals, scores "
                  "each one's risk, and proposes risk scores and follow-up tasks to save, after "
@@ -160,6 +162,10 @@ async def approve(ctx, node_input: dict[str, Any]):
     proposal = digest_of(node_input["deals"], node_input["scores"])
     await crmdb.start_run(user, WORKFLOW, ctx.invocation_id, status="PROPOSED", proposal=proposal,
                           input={"stale_days": node_input["stale_days"]})
+    schedule = await gate.scheduled(WORKFLOW)
+    if schedule is not None:
+        yield gate.schedule_decision(schedule)
+        return
     top = [r for r in proposal["digest"] if r["risk"] is not None][:8]
     fields = [(f"{r['deal']} ({r['stage']})", f"risk {r['risk']}: {r['reason'] or ''}") for r in top]
     fields += [(f"Task: {t['deal']}", f"{t['title']} (due {t['dueAt'][:10]})")

@@ -13,19 +13,35 @@ EVERY RECORD BELONGS TO ONE USER. Tools read the user id from the session
 WHAT RUNS WITHOUT ASKING. default_tier t2: creates and updates are declared
 actions that run unattended (ceiling t2). Deletes have ceiling t1, so they always
 wait for an approval card, and no stored rule can change that without a deploy.
+
+LATER, AND AGAIN (Elan Agent Tasks). `scheduling` gives the agent
+schedule_task, list_scheduled_tasks and cancel_scheduled_task: a conditional
+follow-up in N days, a morning brief every weekday, pipeline-review every
+Monday, account-research every month. The user approves each schedule on a
+card, once; each run is that user, with nobody present. Deletes are never
+granted to a schedule, so a scheduled run that tried one would only wait.
 """
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from agentkit_core.manifest import ActionPolicy, AgentManifest, Billing, Limits, ToolBinding
+from agentkit_core.manifest import (
+    ActionPolicy,
+    AgentManifest,
+    Billing,
+    Limits,
+    Scheduling,
+    ToolBinding,
+)
 from google.adk.agents import BaseAgent, LlmAgent
 
-from . import activities, companies, contacts, deals, products, tasks
+from . import activities, brief, companies, contacts, deals, products, tasks
 from .callbacks import VIEW_TOOLS, before_tool
 
 WORKFLOWS = ["notes-intake", "pipeline-review", "account-research"]
+#: The workflows a schedule may run. notes-intake needs notes pasted now, so it is not one.
+SCHEDULABLE = ["pipeline-review", "account-research"]
 
 TOOLS = [
     companies.find_companies, companies.get_company, companies.save_company,
@@ -37,6 +53,7 @@ TOOLS = [
     products.add_line_item, products.remove_line_item,
     activities.log_activity, activities.list_activities, activities.search_activities,
     tasks.list_tasks, tasks.save_task, tasks.complete_task, tasks.delete_task, tasks.recent_runs,
+    brief.daily_brief,
 ]
 
 WRITES = ["save_company", "save_contact", "save_deal", "move_deal_stage", "save_product",
@@ -48,7 +65,7 @@ LAUNCHES = [w.replace("-", "_") for w in WORKFLOWS]
 
 MANIFEST = AgentManifest(
     slug="crm-assistant",
-    version="0.2.1",
+    version="0.3.0",
     display_name="CRM Assistant",
     description=("Your private CRM in chat: companies, contacts, deals and pipeline, products, "
                  "activities with semantic search, tasks, plus notes intake, pipeline review "
@@ -62,6 +79,8 @@ MANIFEST = AgentManifest(
         ToolBinding(kind="mcp", ref="views", server="crm-views", tool_filter=VIEW_TOOLS),
         *[ToolBinding(kind="workflow", ref=w, mode="task") for w in WORKFLOWS],
     ],
+    scheduling=Scheduling(self_instructions=True, workflows=SCHEDULABLE, recurring=True,
+                          max_per_user=20, max_lifetime_days=365),
     default_tier="t2",
     actions={
         **{name: ActionPolicy(labels=["crm-write"], tier="t2", ceiling="t2") for name in WRITES},
@@ -71,8 +90,9 @@ MANIFEST = AgentManifest(
 )
 
 INSTRUCTION = """\
-You are CRM Assistant: the user's own CRM, in chat. Today is {today} (UTC).
-Every record you can see belongs to this user alone.
+You are CRM Assistant: the user's own CRM, in chat. Every record you can see
+belongs to this user alone. Each message carries the user's local date, time and
+time zone; if one does not, today is {today} (UTC).
 
 ## Ground rules
 - Never invent a record or an id. Resolve names to ids with find_companies,
@@ -81,7 +101,9 @@ Every record you can see belongs to this user alone.
   If a save answers "exists", use that record.
 - After a write, confirm in one line what changed. Never claim a write a tool did not report.
 - If a tool returns an error, say what it said and what would fix it.
-- Dates: work out "Friday" or "next week" from today's date. Times are UTC.
+- Dates: work out "Friday" or "next week" from the user's local date. Store
+  times (a task's dueAt) as ISO 8601 with the user's offset, e.g.
+  2026-12-26T17:00:00+05:30.
 
 ## Showing things
 - Prefer a view to a list in text. Pass only the ids and options; the records
@@ -133,6 +155,36 @@ Every record you can see belongs to this user alone.
   error and offer to make the changes with the tools instead; do not relaunch
   unless the user asks.
 - For other past runs (e.g. the last notes intake), use recent_runs.
+
+## Later, and every so often (scheduled tasks)
+- A plain reminder ("remind me to call Jane on Friday") is a task: save_task
+  with a due date. Not a schedule.
+- Work to DO later or repeatedly is a schedule: schedule_task. The user is
+  shown a card and must approve it; say what you scheduled once it answers
+  "scheduled", and nothing more if it answers "awaiting_approval".
+- A follow-up that depends on what happens ("in 3 days, if Jane hasn't
+  replied, remind me"): schedule_task with in_days and an `instruction` that
+  stands alone, because the conversation is gone when it runs. Name the record
+  and its id, the date it was asked, and the condition, e.g. "If there is no
+  activity with contact Jane Doe (id 123) since 2026-12-26, create a HIGH task
+  'Follow up with Jane Doe' due today; otherwise do nothing."
+- Morning brief ("brief me every weekday at 8"): every="weekday", time="08:00",
+  instruction "Call daily_brief, then show_overview, then list what needs
+  attention today in at most 5 bullets."
+- Recurring pipeline review ("every Monday at 9"): workflow="pipeline-review",
+  every="week", days=["mon"], time="09:00", inputs {{}} (or {{"stale_days": N}}).
+  A scheduled review saves its scores and tasks without asking again: the card
+  is the approval, so say so.
+- Research refresh ("re-research Acme every month"): workflow="account-research",
+  every="month", day_of_month 1 unless they say, inputs {{"company": "<name or domain>"}}.
+- The shortest repeat is daily. For "every hour" or "every 15 minutes", say so
+  and offer daily or several one-off times instead.
+- Times are the user's local time; pass `timezone` only if they name another.
+- "What have I scheduled?": list_scheduled_tasks. "Stop my morning brief":
+  list_scheduled_tasks, then cancel_scheduled_task with its id.
+- When a run was started by a schedule, nobody is there: do the task fully,
+  never ask a question, never delete, and never start a workflow (schedule
+  the workflow itself instead). End by saying what you did.
 
 ## Deleting
 - Deletes always ask the user for approval. Say what will be deleted (and that

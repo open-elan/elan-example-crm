@@ -71,3 +71,24 @@ async def test_tasks_by_due_window_and_completion(db):
 async def test_a_naive_due_time_is_taken_as_utc(db):
     out = await tasks.save_task(title="Call", due_at="2026-12-26T17:00:00", tool_context=U)
     assert out["created"]["dueAt"] == "2026-12-26T17:00:00+00:00"
+
+
+async def test_daily_brief_splits_overdue_from_today_and_reads_only_the_users_own(db):
+    from agents.crm_assistant import brief
+
+    now = datetime.now(UTC)
+    end_of_today = datetime.fromisoformat(tasks.due_cutoff("today", now))
+    db.seed("Task", userId="alice", title="Late", dueAt=(now - timedelta(days=1)).isoformat())
+    db.seed("Task", userId="alice", title="Today", dueAt=(now + (end_of_today - now) / 2).isoformat())
+    db.seed("Task", userId="alice", title="Later", dueAt=(now + timedelta(days=3)).isoformat())
+    db.seed("Task", userId="bob", title="Bob's", dueAt=(now - timedelta(days=1)).isoformat())
+    soon = (now + timedelta(days=2)).date().isoformat()
+    db.seed("Deal", userId="alice", name="Closing", stage="PROPOSAL", expectedCloseDate=soon,
+            riskScore=70)
+    db.seed("Deal", userId="alice", name="Far", stage="LEAD", expectedCloseDate="2099-01-01")
+    out = await brief.daily_brief(tool_context=U)
+    assert [t["title"] for t in out["overdueTasks"]] == ["Late"]
+    assert [t["title"] for t in out["dueToday"]] == ["Today"]
+    assert [d["name"] for d in out["closingWithin7Days"]] == ["Closing"]
+    assert out["riskiestDeals"][0]["name"] == "Closing" and out["openDeals"] == 2
+    assert not any(k.startswith("_") for k in out)

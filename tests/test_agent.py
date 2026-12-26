@@ -12,7 +12,7 @@ from tests.conftest import ctx
 U = ctx("alice")
 READS = {"find_companies", "get_company", "find_contacts", "get_contact", "list_deals", "get_deal",
          "pipeline_summary", "list_products", "list_activities", "search_activities", "list_tasks",
-         "recent_runs"}
+         "recent_runs", "daily_brief"}
 
 
 def test_every_tool_declares_cleanly_and_hides_tool_context():
@@ -49,7 +49,18 @@ def test_workflow_and_view_bindings():
 
 def test_instruction_carries_todays_date():
     text = agent.instruction(None)
-    assert "Today is " in text and "{today}" not in text
+    assert "today is " in text and "{today}" not in text and "{{" not in text
+
+
+def test_scheduling_runs_only_what_may_run_unattended():
+    policy = agent.MANIFEST.scheduling
+    assert policy is not None and policy.self_instructions and policy.recurring
+    assert set(policy.workflows) <= set(agent.WORKFLOWS)
+    assert "notes-intake" not in policy.workflows
+    for name in policy.unattended_tools:
+        action = agent.MANIFEST.actions[name]
+        assert (action.tier, action.ceiling) == ("t1", "t1"), name
+        assert not name.startswith("delete_"), name
 
 
 def tool(name: str) -> SimpleNamespace:

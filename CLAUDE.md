@@ -102,6 +102,13 @@ elan eval runs <slug>           # its runs on the platform, newest first (free)
   `gate.decide` → apply, and apply checks `WorkflowRun` by invocation id first,
   so a replayed resume writes nothing twice. Keep routing and matching in code;
   models only extract, score and summarise.
+- **A scheduled run was approved on its schedule's card.** An approve node checks
+  `await gate.scheduled(WORKFLOW)` first; if it returns a schedule, it yields
+  `gate.schedule_decision(...)` in place of the `RequestInput`. "Scheduled" comes
+  only from `run_details()` (through `agentkit_core.context.current_security()`),
+  never from a `sched-` session id. A workflow joins `SCHEDULABLE` in the agent
+  only if it is safe to run unattended. Deletes never go in
+  `Scheduling.unattended_tools`.
 - **Declare every new tool that writes** in the agent's `WRITES` list
   (ceiling `t2`). Every new tool that deletes goes in `DELETES` (ceiling `t1`).
   Then simulate it in `evals/crm_assistant/environment.json`.
@@ -119,8 +126,8 @@ elan eval runs <slug>           # its runs on the platform, newest first (free)
 - **Tests:** `.venv/bin/python -m pytest -q tests`, with no model and no network.
   `tests/test_view_rendering.py` draws every view in Node.
   `tests/test_views.py` needs FastMCP; the README has the command.
-- **Eval cases are judged by rubrics only**, in four sets (`basics`, `views`,
-  `workflows`, `safety`), against an empty CRM with every write simulated.
+- **Eval cases are judged by rubrics only**, in five sets (`basics`, `views`,
+  `workflows`, `scheduling`, `safety`), against an empty CRM with every write simulated.
   `tests/test_evals.py` fails on a rubric that names a tool or argument that
   doesn't exist, so run it with `elan eval validate` after renaming a tool.
 

@@ -94,3 +94,26 @@ def model() -> Any:
     yield fake
     for m in modules:
         m.set_backend()
+
+
+class FakeRunSource:
+    """Stands in for the runtime's SecurityContextResolver: what rt-service said
+    about this run. `schedule` set means the scheduler started it."""
+
+    def __init__(self) -> None:
+        self.schedule: dict[str, Any] | None = None
+        self.timezone = "Asia/Kolkata"
+
+    async def run_details(self) -> dict[str, Any]:
+        return {"timezone": self.timezone, "schedule": self.schedule}
+
+
+@pytest.fixture
+def run_source(monkeypatch) -> Any:
+    """Bind a fake run-details source where the platform's code (and gate.scheduled)
+    looks for it: agentkit_core.context.current_security()."""
+    import agentkit_core.context as context  # noqa: PLC0415
+
+    fake = FakeRunSource()
+    monkeypatch.setattr(context, "current_security", lambda: fake)
+    return fake

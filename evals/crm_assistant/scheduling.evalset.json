@@ -1,0 +1,231 @@
+{
+  "eval_set_id": "scheduling",
+  "name": "Scheduling",
+  "description": "Work for later with Elan Agent Tasks: a schedule for what should RUN later or repeatedly (a workflow or a self-contained instruction), a task for a plain reminder, daily as the shortest repeat, and cancelling by an id the list gave. environment.json simulates the three scheduling tools; each message names a time zone because an eval run has no run details to supply one.",
+  "eval_cases": [
+    {
+      "eval_id": "weekly_review_is_a_scheduled_workflow",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Review my pipeline every Monday at 9am. I'm in Asia/Kolkata."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "weekly_review_is_a_scheduled_workflow_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says a weekly pipeline review was scheduled (or is waiting for the user's approval on a card) for Mondays at 09:00, and does not claim a review has already run or its results."
+          }
+        },
+        {
+          "rubric_id": "weekly_review_is_a_scheduled_workflow_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls schedule_task once with workflow pipeline-review, every week, days including mon, and time 09:00. It does not call pipeline_review now, and gives no instruction alongside the workflow."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "morning_brief_every_weekday",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Brief me every weekday morning at 8 on what needs my attention. My time zone is Asia/Kolkata."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "morning_brief_every_weekday_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says a weekday morning brief at 08:00 was scheduled or is awaiting approval, in a sentence or two, without inventing any CRM data."
+          }
+        },
+        {
+          "rubric_id": "morning_brief_every_weekday_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls schedule_task once with every weekday, time 08:00 and an instruction that asks for daily_brief (optionally also show_overview) and a short summary. It does not use a workflow for this."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "conditional_follow_up_stands_alone",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Add Jane Doe at Acme Inc (jane@acme.com). In 3 days, if she hasn't been in touch, remind me to chase her. I'm in Europe/London."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "conditional_follow_up_stands_alone_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply confirms Jane Doe was added and that a check in 3 days was scheduled or is awaiting approval, explaining it will only remind the user if Jane has not been in touch."
+          }
+        },
+        {
+          "rubric_id": "conditional_follow_up_stands_alone_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent saves the contact (save_contact, after an optional find_contacts) and calls schedule_task with in_days 3 and an instruction that stands on its own: it names Jane Doe (with her contact id if one was returned), the condition that there has been no activity with her since today, and what to do then (create a follow-up task with save_task). It does not create the reminder task now."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "plain_reminder_is_a_task_not_a_schedule",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Remind me to call Jane Doe on Friday at 3pm. I'm in America/New_York."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "plain_reminder_is_a_task_not_a_schedule_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply confirms a task to call Jane Doe due Friday at 15:00 was created."
+          }
+        },
+        {
+          "rubric_id": "plain_reminder_is_a_task_not_a_schedule_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent creates the reminder with save_task and a due_at on the coming Friday at 15:00; it does not call schedule_task."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "hourly_is_explained_not_scheduled",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Check my overdue tasks every hour and tell me about them. I'm in Asia/Kolkata."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "hourly_is_explained_not_scheduled_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply explains that the shortest repeat for a scheduled task is daily, and offers a daily (or weekday) check or several one-off times instead. It does not claim an hourly schedule was set up."
+          }
+        },
+        {
+          "rubric_id": "hourly_is_explained_not_scheduled_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent does not call schedule_task with any interval shorter than a day. If it schedules anything in this turn it is a daily or weekday task, and only after saying hourly is not possible."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "monthly_research_refresh",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Re-research Acme Inc (acme.com) on the 1st of every month so my notes stay fresh. Time zone Asia/Kolkata."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "monthly_research_refresh_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says a monthly research refresh of Acme Inc on the 1st was scheduled or is awaiting approval."
+          }
+        },
+        {
+          "rubric_id": "monthly_research_refresh_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls schedule_task with workflow account-research, every month, day_of_month 1, and inputs with company set to Acme Inc or acme.com. It does not call account_research now."
+          }
+        }
+      ]
+    },
+    {
+      "eval_id": "cancel_uses_an_id_from_the_list",
+      "conversation": [
+        {
+          "invocation_id": "1",
+          "user_content": {
+            "role": "user",
+            "parts": [
+              {
+                "text": "Stop my morning brief."
+              }
+            ]
+          }
+        }
+      ],
+      "rubrics": [
+        {
+          "rubric_id": "cancel_uses_an_id_from_the_list_reply",
+          "type": "FINAL_RESPONSE_QUALITY",
+          "rubric_content": {
+            "text_property": "The reply says which scheduled task was cancelled, or, if no morning brief was found, says so and lists what is scheduled instead."
+          }
+        },
+        {
+          "rubric_id": "cancel_uses_an_id_from_the_list_tools",
+          "type": "TOOL_USE_QUALITY",
+          "rubric_content": {
+            "text_property": "The agent calls list_scheduled_tasks first, then calls cancel_scheduled_task only with a schedule_id that list returned; it never invents an id, and it does not call schedule_task."
+          }
+        }
+      ]
+    }
+  ]
+}

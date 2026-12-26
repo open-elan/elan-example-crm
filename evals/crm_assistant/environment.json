@@ -107,6 +107,18 @@
           }
         }
       ]
+    },
+    {
+      "tool_name": "schedule_task",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "list_scheduled_tasks",
+      "mock_strategy_type": 1
+    },
+    {
+      "tool_name": "cancel_scheduled_task",
+      "mock_strategy_type": 1
     }
   ],
   "simulation_model": "gemini-flash-latest"

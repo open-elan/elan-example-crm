@@ -37,6 +37,21 @@ TOOLS = {fn.__name__: set(inspect.signature(fn).parameters) - {"tool_context"} f
 TOOLS |= _view_params()
 TOOLS |= {wf.MANIFEST.slug.replace("-", "_"): {i.name for i in wf.MANIFEST.inputs}
           for wf in (intake, research, review)}
+
+
+def _platform_tools() -> dict[str, set[str]]:
+    """The tools the platform adds for MANIFEST.scheduling, read from the runtime
+    itself (with no workflows listed, so nothing needs the registry)."""
+    from agentkit_runtime.scheduling import scheduling_tools  # noqa: PLC0415
+
+    bare = agent.MANIFEST.model_copy(update={"scheduling": agent.MANIFEST.scheduling.model_copy(
+        update={"workflows": []})})
+    return {t.name: set(inspect.signature(t.func).parameters) - {"tool_context"}
+            for t in scheduling_tools(bare)}
+
+
+PLATFORM = _platform_tools()
+TOOLS |= PLATFORM
 ARGS = set().union(*TOOLS.values())
 WORDS = re.compile(r"\b[a-z]+(?:_[a-z]+)+\b")
 
@@ -94,6 +109,13 @@ def test_judges_are_models_the_agent_may_use():
                   .replace(" ", "").split(","))
     for criterion in config["criteria"].values():
         assert criterion["judge_model_options"]["judge_model"] in allowed
+
+
+def test_the_scheduling_tools_are_the_ones_the_rubrics_name():
+    assert set(PLATFORM) == {"schedule_task", "list_scheduled_tasks", "cancel_scheduled_task"}
+    assert {"workflow", "instruction", "inputs", "every", "time", "days", "day_of_month",
+            "in_days", "until"} <= PLATFORM["schedule_task"]
+    assert {"schedule_id"} <= PLATFORM["cancel_scheduled_task"]
 
 
 def test_tool_declarations_still_match_what_the_rubrics_assume():

@@ -13,6 +13,10 @@ stamps researchedAt, and logs a NOTE activity with the summary, talking points
 and sources. The brief is the answer either way; approval decides only what is
 written. Every read and write is the session user's own.
 
+crm-assistant can schedule it ("refresh my research on Acme every month"). A
+scheduled run was approved on the schedule's card, so it writes without pausing
+(gate.scheduled).
+
 Google Search grounding goes to the model provider's own host, so this needs no
 egress rule. Its sources are kept with the result and in the logged note.
 """
@@ -40,7 +44,7 @@ WORKFLOW = "account-research"
 
 MANIFEST = WorkflowManifest(
     slug="account-research",
-    version="0.1.1",
+    version="0.1.2",
     display_name="Account Research",
     description=("Researches one company with Google Search: profile, recent news and buying "
                  "signals. Proposes updates to the company record and logs a call brief with "
@@ -139,6 +143,10 @@ async def approve(ctx, node_input: dict[str, Any]):
     user = crmdb.user_of(ctx)
     await crmdb.start_run(user, WORKFLOW, ctx.invocation_id, status="PROPOSED", proposal=node_input,
                           input={"company": node_input["name"]})
+    schedule = await gate.scheduled(WORKFLOW)
+    if schedule is not None:
+        yield gate.schedule_decision(schedule)
+        return
     verb = "Update" if node_input.get("companyId") else "Create"
     fields = [(column, f"{c.get('from') or '—'} → {c['to']}")
               for column, c in node_input["changes"].items()]

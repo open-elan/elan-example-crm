@@ -102,3 +102,19 @@ async def test_a_task_launch_researches_the_company_not_the_json(db, model):
     acme = db.seed("Company", userId="alice", name="Acme", domain="acme.com")
     route, out = route_of(await run_node(wf.resolve, ctx("alice"), '{"company": "acme.com"}'))
     assert route == "RESEARCH" and out["company"]["id"] == acme["id"]
+
+
+async def test_a_scheduled_refresh_writes_without_asking(db, model, run_source):
+    acme = db.seed("Company", userId="alice", name="Acme", domain="acme.com")
+    run_source.schedule = {"id": "sch_r", "title": "Monthly Acme research", "target": "account-research"}
+    c = ctx("alice", "res-s1")
+    model.search_replies = {"profile": PROFILE, "news": NEWS}
+    model.json_reply = SYNTH
+    _, resolved = route_of(await run_node(wf.resolve, c, None, company="acme.com"))
+    branch = await run_node(wf.start_research, c, resolved)
+    proposal = await run_node(wf.synthesize, c, {"profile": await run_node(wf.profile, c, branch),
+                                                 "news": await run_node(wf.news, c, branch)})
+    items = await run_node(wf.approve, c, proposal)
+    assert len(items) == 1 and items[0]["decided_by"] == "schedule"
+    result = await run_node(wf.apply, c, route_of(wf.gate.decide(items[0]))[1])
+    assert result["status"] == "applied" and db.t["Company"][acme["id"]]["researchedAt"]

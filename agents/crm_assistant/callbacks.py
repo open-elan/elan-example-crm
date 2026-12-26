@@ -12,13 +12,13 @@ The platform's own plugins (autonomy, MCP Apps, ledger) run before this.
 from __future__ import annotations
 
 import json
-from datetime import datetime
 from typing import Any
 
 from . import crmdb
 from .activities import brief as activity_brief
+from .brief import overview
 from .crmdb import CrmError, first_node, flatten, like, nodes, user_of
-from .deals import OPEN_STAGES, STAGES, line_total, money
+from .deals import STAGES, line_total
 from .products import brief as product_brief
 from .tasks import due_cutoff
 
@@ -77,13 +77,6 @@ async def _tasks(user: str, args: dict[str, Any]) -> None:
         data = await crmdb.call("list_tasks", user_id=user, statuses=statuses, first=100)
     args["tasks"] = [flatten(t) for t in nodes(data, "taskCollection")]
     args["now"] = crmdb.now()
-
-
-def _before(when: str | None, now: str) -> bool:
-    try:
-        return bool(when) and datetime.fromisoformat(when.replace("Z", "+00:00")) < datetime.fromisoformat(now)
-    except ValueError:
-        return False
 
 
 def _obj(value: Any) -> Any:
@@ -175,33 +168,8 @@ async def _activity(user: str, args: dict[str, Any]) -> None:
 
 
 async def _overview(user: str, args: dict[str, Any]) -> None:
-    deals = nodes(await crmdb.call("list_deals", user_id=user, stages=list(STAGES), first=500),
-                  "dealCollection")
-    stages = {s: {"deals": 0, "amount": {}} for s in STAGES}
-    for d in deals:
-        row, cur = stages[d["stage"]], d.get("currency") or "USD"
-        row["deals"] += 1
-        row["amount"][cur] = str(money(row["amount"].get(cur)) + money(d.get("amount")))
-    week = nodes(await crmdb.call("tasks_due_before", user_id=user, statuses=["OPEN"],
-                                  before=due_cutoff("week"), first=100), "taskCollection")
-    now = crmdb.now()
-    review = await _workflow_run(user, "pipeline-review", "")
-    risky = sorted((d for d in deals if d["stage"] in OPEN_STAGES and d.get("riskScore") is not None),
-                   key=lambda d: -d["riskScore"])[:5]
-    args["overview"] = {
-        "now": now,
-        "stages": stages,
-        "openDeals": sum(stages[s]["deals"] for s in OPEN_STAGES),
-        "risky": [{"id": d["id"], "name": d["name"], "riskScore": d["riskScore"],
-                   "company": (d.get("company") or {}).get("name")} for d in risky],
-        "overdue": sum(1 for t in week if _before(t.get("dueAt"), now)),
-        "dueThisWeek": len(week),
-        "tasks": [flatten(t) for t in week[:6]],
-        "activities": [activity_brief(a) for a in nodes(
-            await crmdb.call("list_activities", user_id=user, first=5), "activityCollection")],
-        "lastReview": ({k: review[k] for k in ("invocationId", "status", "createdAt")}
-                       if review else None),
-    }
+    found = await overview(user)
+    args["overview"] = {k: v for k, v in found.items() if not k.startswith("_")}
 
 
 async def before_tool(tool: Any, args: dict[str, Any], tool_context: Any) -> dict[str, Any] | None:
